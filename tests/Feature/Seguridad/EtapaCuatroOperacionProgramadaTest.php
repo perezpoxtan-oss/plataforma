@@ -97,8 +97,9 @@ class EtapaCuatroOperacionProgramadaTest extends TestCase
         });
         $hora = $this->enHotel(fn () => app(BitacoraTransporte::class)->horaDeCaseta($h));
         [$hh, $mm] = array_map('intval', explode(':', $hora));
-        // Un miércoles futuro (sin movimientos de la demo), a la hora de la sede
-        $programada = Carbon::parse('2026-12-02 00:00', $sede->zonaHoraria())->setTime($hh, $mm);
+        // Un miércoles lejano (la demo siembra movimientos de los días recientes: con una fecha
+        // cercana, desde el 3 dic 2026 la ruta ya tenía registro y no avisaba), a la hora de la sede
+        $programada = Carbon::parse('2030-01-02 00:00', $sede->zonaHoraria())->setTime($hh, $mm);
 
         Carbon::setTestNow($programada->copy()->addMinutes(10)->utc());
         $this->correr();
