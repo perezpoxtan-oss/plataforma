@@ -1,9 +1,9 @@
 ---
 titulo: Importar desde Excel
-modulos: [colaboradores.importar, visitantes.importar, proveedores.importar, vehiculos.importar, espacios.importar]
+modulos: [colaboradores.importar, visitantes.importar, proveedores.importar, vehiculos.importar, espacios.importar, llaves.importar]
 seccion: Primeros pasos
 orden: 45
-resumen: Cargar de una vez colaboradores, personas, empresas externas, vehículos o zonas y edificios desde un archivo de Excel, revisando antes cómo quedará cada fila.
+resumen: Cargar de una vez colaboradores, personas, empresas externas, vehículos, llaves o zonas y edificios desde un archivo de Excel, revisando antes cómo quedará cada fila.
 ---
 
 # Importar desde Excel
@@ -26,6 +26,7 @@ resumen: Cargar de una vez colaboradores, personas, empresas externas, vehículo
 | Empresas externas | **Padrones → Empresas externas** | Razón social o nombre comercial |
 | Padrón vehicular | **Padrones → Padrón vehicular** | Placas |
 | Zonas y edificios | **Estructura → Zonas y edificios** | Sede + zona + piso + habitación |
+| Catálogo de llaves | **Padrones → Catálogo de llaves** (junto al buscador) | Sede + nombre de la llave |
 
 Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y las áreas de cada habitación) en un solo archivo, usa **Estructura → Sedes → Importar estructura**: ver [Importar estructura](importar-estructura.md).
 
@@ -36,7 +37,7 @@ Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y la
 
 ![Botón Importar en la lista](img/importar-desde-excel/00-boton.png)
 
-3. En **Descarga la plantilla**, toca **Descargar plantilla**. Se descarga un archivo de Excel (CSV) con los encabezados en español y una fila de ejemplo.
+3. En **Descarga la plantilla**, toca **Descargar plantilla**. Se descarga un archivo de Excel (CSV) con los encabezados en español y una fila de ejemplo. En el **Catálogo de llaves** la plantilla es un libro de Excel (.xlsx) con una segunda hoja, **Instrucciones**, que dice qué va en cada columna y qué valores acepta.
 4. Ábrelo en Excel, **borra la fila de ejemplo** y copia tus datos debajo de los encabezados, una fila por registro.
 
 ![Descargar la plantilla y subir el archivo](img/importar-desde-excel/01-plantilla-y-archivo.png)
@@ -97,6 +98,27 @@ Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y la
 
 **Zonas y edificios:** Sede \*, Zona o edificio \*, Piso y Habitación (u Oficina, según tu giro). Cada fila es un lugar: si la zona o el piso ya existen se usan los que hay y solo se crea lo que falta. Deja vacío el piso si la habitación va directo en la zona.
 
+**Catálogo de llaves:** una fila por llave. Todo lo demás es opcional:
+
+| Columna | Qué escribir | Ejemplo |
+|---|---|---|
+| Sede \* | Nombre o código de la sede, como en **Estructura → Sedes**. | Hotel Centro |
+| Nombre de la llave \* | Único en su sede (se guarda en mayúsculas). Con la sede, es lo que reconoce una llave que ya existe. | LL-SITE-01 |
+| Descripción de accesos \* | Qué abre. | Site central de TI |
+| Tipo de dispositivo | Metálica tradicional, Electrónica (Magnética/RFID), Biométrica / Huella o Clave / PIN. También sirven «metálica», «tarjeta», «magnética», «RFID», «huella», «PIN». Vacío = Metálica tradicional. | Tarjeta |
+| Alcance de apertura | Global (Master Key), Edificio / Zona completa, Piso, Área específica / Cuarto, Sección (grupo de habitaciones) u Otra. También sirven «maestra», «edificio», «cuarto», «sección». Vacío = Global. | Cuarto |
+| Lugares que abre | Solo con alcance Edificio, Piso, Área o Sección. Lugares de **Zonas y edificios** de esa sede, separados por «;», con «>» entre niveles. Si el último nivel no se repite en la sede, basta ese nombre. Con Sección, los nombres de las secciones. | Torre A > Piso 1 > 101; Torre A > Piso 1 > 102 |
+| Especificar espacio | Solo con alcance «Otra»: el lugar que abre. | Cuarto de máquinas |
+| Departamento, Puesto objetivo | Como en **Estructura → Departamentos** y **Puestos**. | Sistemas |
+| Responsable permanente | Número de empleado del colaborador (solo en casos excepcionales). | E-1001 |
+| ID externo, Plataforma que lo generó | Solo en llaves electrónicas, biométricas o de clave. | VC-000187 · VingCard |
+| Fecha de caducidad | Día/mes/año. | 31/12/2027 |
+| Costo de reposición, Costo variable | Cantidad en pesos; «Sí» si el monto se pregunta en cada baja. | 350 · No |
+| Horarios de apertura | Varios separados por «;», cada uno «Nombre HH:MM-HH:MM». Vacío = 24 horas. | Matutino 07:00-15:00; Vespertino 15:00-23:00 |
+| Etiqueta NFC / RFID | El código de la tarjeta o llavero (escríbelo como texto para no perder ceros). | 04A1B2C3 |
+
+Los lugares y las secciones deben existir antes: al importar llaves no se crean. Ver [Catálogo de llaves](llaves.md), «Importar llaves desde Excel».
+
 **Límites:** hasta **2,000 filas** y **5 MB** por archivo (si tienes más, divídelo). Del libro de Excel se lee solo la **primera hoja**, a partir del renglón 1 con los encabezados; las fórmulas toman el último valor que Excel guardó. Las columnas que no son de la plantilla no se toman en cuenta (la vista previa te dice cuáles).
 
 ## Cómo crear los departamentos, puestos y turnos que faltan
@@ -148,3 +170,4 @@ Si al revisar un archivo de **colaboradores** hay filas con error porque su depa
 - [Empresas externas](proveedores.md)
 - [Padrón vehicular](vehiculos.md)
 - [Zonas y edificios](zonas-y-areas.md)
+- [Catálogo de llaves](llaves.md)

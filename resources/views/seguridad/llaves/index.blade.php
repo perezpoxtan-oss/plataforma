@@ -36,9 +36,17 @@
                     <p class="texto-padron-de"><i class="bi bi-building-check" aria-hidden="true"></i> Catálogo de: <strong>{{ $empresaNombre }}</strong></p>
                 </div>
             </div>
-            <div class="buscador buscador-llaves">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <input type="search" placeholder="Buscar llave o área..." aria-label="Buscar llave o área" data-filtro-llaves="texto">
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+                <div class="buscador buscador-llaves">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" placeholder="Buscar llave o área..." aria-label="Buscar llave o área" data-filtro-llaves="texto">
+                </div>
+                {{-- Importar desde Excel (docs/tecnico/importacion.md): solo con «llaves.importar» --}}
+                @can('llaves.importar')
+                    <div class="acciones-pantalla">
+                        @include('importaciones._boton', ['tipo' => 'llaves', 'modulo' => 'llaves'])
+                    </div>
+                @endcan
             </div>
         </div>
 

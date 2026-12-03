@@ -23,7 +23,7 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 | `GET /importaciones/{id}/original` | El archivo tal como se subió | `modulo.importar`; en Colaboradores además `colaboradores.datos_personales` |
 | `GET /importaciones/{id}/resultado` | CSV: columnas del archivo + «resultado» + «detalle» | `modulo.importar` |
 
-`{tipo}`: `colaboradores` (módulo `colaboradores`), `personas` (`visitantes`), `proveedores` (`proveedores`), `vehiculos` (`vehiculos`), `zonas` (`espacios`). Un tipo desconocido responde 404; una importación de otra empresa, 404 (el modelo lleva `PerteneceAEmpresa`); sin el permiso de su módulo, 403.
+`{tipo}`: `colaboradores` (módulo `colaboradores`), `personas` (`visitantes`), `proveedores` (`proveedores`), `vehiculos` (`vehiculos`), `zonas` (`espacios`), `estructura` (`sedes`), `llaves` (`llaves`). Un tipo desconocido responde 404; una importación de otra empresa, 404 (el modelo lleva `PerteneceAEmpresa`); sin el permiso de su módulo, 403.
 
 ## Flujo
 
@@ -66,9 +66,22 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 
 Tipo `estructura` (`ImportadorEstructura`, permiso `sedes.importar`): sedes con zonas, pisos, habitaciones y áreas en un solo archivo, todo o nada, hasta 5,000 renglones, plantilla .xlsx y exportar. A diferencia de los padrones, **sí crea sedes** (con `Limites::exigirSede`). Ver [importar-estructura.md](importar-estructura.md). Los ganchos de `Importador` (`maxFilas`, `todoONada`, `plantillaXlsx`, `exportable`, `puedeCrear`, `detalleCreado`, `resumenExtra`) tienen valores por omisión que dejan igual a los demás tipos. `importaciones.store` e `importaciones.aplicar` tienen ahora límite de 10 por minuto.
 
+## Importar llaves
+
+Tipo `llaves` (`ImportadorLlaves`, módulo `llaves`, permiso `llaves.importar`; migración `2026_12_03_000100_accion_importar_en_llaves` + `CatalogoSeeder`; los roles con `llaves.crear` la reciben con el mismo alcance, como `importarComoCrear`). Botón **Importar** en el Catálogo de llaves, junto al buscador (`.acciones-pantalla`). Pruebas: `tests/Feature/Seguridad/ImportarLlavesTest.php`.
+
+- **Mismo servicio** que «Nueva Llave» y «Editar Llave»: `AdministradorLlaves::crear/actualizar` reciben el arreglo del formulario (`sede_id`, `nomenclatura`, `espacios[]`, `grupos[]`, `horario_nombre[]`, `horario_inicio[]`, `horario_fin[]`…). Unicidad del nombre por sede, ID externo por plataforma y sede, etiqueta NFC única, departamento que aplique en la sede, puesto ligado al departamento, responsable activo y sedes del alcance de `llaves.crear`/`llaves.editar` las decide el servicio.
+- **Clave** («Ya existe»): sede (resuelta por nombre o código) + nombre en mayúsculas con espacios sencillos (como lo guarda el servicio). Repetido en el archivo = error.
+- **Columnas** (títulos de la pantalla): Sede \*, Nombre de la llave \*, Descripción de accesos \*, Tipo de dispositivo, Alcance de apertura, Lugares que abre, Especificar espacio, Departamento, Puesto objetivo, Responsable permanente (número de empleado), ID externo, Plataforma que lo generó, Fecha de caducidad (también serie de Excel de 5 dígitos), Costo de reposición («$1,250.50» y «350,50» se entienden), Costo variable (Sí/No), Horarios de apertura, Etiqueta NFC / RFID.
+- **Vacío al dar de alta** = Metálica tradicional y Global (los valores de fábrica del modelo; el formulario propone Electrónica, pero un archivo sin tipo describe mejor una llave metálica).
+- **Lugares que abre**: según `Llave::NIVEL_DEL_ALCANCE`, rutas del árbol de Zonas y edificios de la sede separadas por «;», niveles con «>», «›» o «»». El último nivel debe ser del nivel del alcance; los de arriba, si se escriben, deben ser sus ancestros en ese orden (pueden omitirse niveles). Comparación sin mayúsculas, acentos ni espacios de más. Ambiguo (dos «101») = error con las rutas posibles; si uno está activo y otro no, se toma el activo. Sección: nombres de `grupos_espacio` de la sede. Lo que no existe o está desactivado es error de la celda; **nunca se crean lugares ni secciones**. Con alcance Global u Otra la celda debe ir vacía. El árbol y las secciones se leen una vez por sede y archivo.
+- **Horarios**: «Nombre HH:MM-HH:MM» separados por «;» (hasta `MAX_HORARIOS`); falta de nombre o formato = error de la celda; las horas las valida el servicio. «24 horas» = sin horarios (al actualizar, los quita).
+- **Actualizar**: se parte de la llave actual (datos, lugares y horarios) y encima van las celdas con valor (`encima`): una celda vacía no borra. Si cambia el alcance y no vienen lugares, es error («escribe aquí los pisos que abre»). Editable = `idsEnAlcance(llaves.editar)`. **Prestadas (EN USO) y de baja** se actualizan, como en la pantalla (la edición no se bloquea por préstamo ni por baja); importar nunca cambia `activo` ni toca préstamos. La vista previa lo dice en «Ya existe: … (dada de baja)» / «(EN USO: prestada ahora)».
+- **Plantilla .xlsx**: `plantillaXlsx()` ahora vale para cualquier importador (antes solo Estructura): `ImportacionController::libroPlantilla` arma la primera hoja (encabezados + ejemplo con una sede real, la única que lee `LectorArchivo`) y la hoja «Instrucciones» (reglas generales, «Qué va en cada columna» y los renglones del gancho nuevo `Importador::instrucciones()`: valores aceptados, lugares por alcance y las sedes activas). Sin `ZipArchive`, el CSV de siempre.
+
 ## Agregar otro módulo
 
-1. Crear `ImportadorX extends Importador` (columnas, clave, existente, crear/actualizar llamando al servicio del módulo, editable).
+1. Crear `ImportadorX extends Importador` (columnas, clave, existente, crear/actualizar llamando al servicio del módulo, editable). Para plantilla .xlsx con hoja «Instrucciones», `plantillaXlsx()` = true y, si hace falta, `instrucciones()` (ver Importar llaves).
 2. Registrarlo en `AdministradorImportaciones::TIPOS` y en `plural()`.
 3. Agregar `importar` a su módulo en `CatalogoSeeder` y una migración como `2026_11_03_000200` para los roles existentes.
 4. Botón `@include('importaciones._boton', ['tipo' => …, 'modulo' => …])` en su lista, sección en su página del manual y pruebas.
