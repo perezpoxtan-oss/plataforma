@@ -12,7 +12,8 @@ Réplica de `modules/llaves` de SEGCAT ("Control de Llaves": `llave_lista.php`, 
 | Vistas | `resources/views/seguridad/llaves/index.blade.php`, `_formulario.blade.php`, `etiquetas.blade.php` |
 | Comportamiento | bloque "Catálogo de llaves" al final de `public/js/plataforma.js` |
 | Estilos | bloque "Catálogo de llaves" al final de `public/css/plataforma.css` y `public/css/modos-pantalla.css` |
-| Pruebas | `tests/Feature/Seguridad/LlavesTest.php` |
+| Pruebas | `tests/Feature/Seguridad/LlavesTest.php`, `tests/Feature/Seguridad/ImportarLlavesTest.php` |
+| Importar desde Excel | `app/Services/Importacion/ImportadorLlaves.php` (tipo `llaves`, permiso `llaves.importar`; ver [importacion.md](importacion.md), «Importar llaves») |
 
 ## Tablas (migración `2026_10_09_000200_crear_llaves`)
 

@@ -6,6 +6,13 @@ Formato: [versiones semánticas](https://semver.org/lang/es/) — MAYOR.MENOR.PA
 Bajo «## [Sin publicar]»:
 
 ### Agregado
+- **Importar llaves desde Excel** (pedido del dueño, 3 dic 2026: «poder subir todas mis llaves»). Ver `docs/tecnico/importacion.md`, «Importar llaves».
+  - Botón **Importar** en **Padrones → Catálogo de llaves** (junto al buscador), con el mismo flujo de Importar desde Excel: plantilla → subir → vista previa → **Guardar**. Mismas reglas que «Nueva Llave» y «Editar Llave» (`AdministradorLlaves`).
+  - Plantilla **.xlsx** con hoja **Instrucciones** (qué va en cada columna, valores aceptados, lugares por alcance y las sedes). El gancho `plantillaXlsx()` ya sirve para cualquier importador (`Importador::instrucciones()` nuevo).
+  - Columnas: Sede \*, Nombre de la llave \*, Descripción de accesos \*, Tipo de dispositivo, Alcance de apertura, Lugares que abre (rutas «Torre A > Piso 1 > 101» separadas por «;», o secciones), Especificar espacio, Departamento, Puesto objetivo, Responsable permanente, ID externo, Plataforma que lo generó, Fecha de caducidad, Costo de reposición, Costo variable, Horarios de apertura («Matutino 07:00-15:00; …») y Etiqueta NFC / RFID. Nunca crea lugares ni secciones.
+  - «Ya existe» = misma sede y mismo nombre; actualizar no borra lo que viene vacío y nunca cambia si la llave está prestada o de baja.
+  - Permiso nuevo `llaves.importar` (migración `2026_12_03_000100_accion_importar_en_llaves` con `down()` probado): lo reciben los roles que ya crean llaves, con el mismo alcance.
+  - Pruebas `ImportarLlavesTest`. Manual (Catálogo de llaves e Importar desde Excel) y técnico.
 - **Configuración en mosaico + buscador** (pedido del dueño, 12 nov 2026). Ver `docs/tecnico/configuracion.md`.
   - Al entrar: buscador **«¿Qué quieres ajustar?»** y una tarjeta por tema (General, Caseta y accesos, Estructura, Recepción y RR. HH., la bitácora, **Activos, transporte y pases**, Reservas de áreas, Avisos por correo, **Seguridad y privacidad** y, solo SA, Plataforma), con una línea de qué contiene e insignia **Cambiado** si la empresa tiene ajustes distintos de los de fábrica.
   - Cada tema abre solo sus ajustes en `/configuracion/{tema}` con «‹ Configuración». El buscador filtra tarjetas y encuentra ajustes por nombre o palabra clave (lleva al ajuste resaltado); funciona sin JavaScript (`?q=`) y con JavaScript al escribir.

@@ -53,6 +53,8 @@ class AdministradorImportaciones
         'zonas' => ImportadorZonas::class,
         // Importar estructura (docs/tecnico/importar-estructura.md): sedes, zonas, pisos, habitaciones y áreas
         'estructura' => ImportadorEstructura::class,
+        // Catálogo de llaves (módulo «llaves»): plantilla .xlsx con hoja de instrucciones
+        'llaves' => ImportadorLlaves::class,
     ];
 
     public function __construct(
@@ -470,7 +472,7 @@ class AdministradorImportaciones
     {
         return match ($importador->tipo()) {
             'colaboradores' => 'colaboradores', 'personas' => 'personas', 'proveedores' => 'empresas externas',
-            'vehiculos' => 'vehículos', 'estructura' => 'sedes ni zonas', default => 'zonas y edificios',
+            'vehiculos' => 'vehículos', 'estructura' => 'sedes ni zonas', 'llaves' => 'llaves', default => 'zonas y edificios',
         };
     }
 

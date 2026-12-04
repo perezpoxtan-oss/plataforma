@@ -76,6 +76,10 @@ class ImportacionController extends Controller
         if ($importador instanceof ImportadorEstructura && EscritorXlsx::disponible()) {
             return $this->libro($empresaId, $importador, false);
         }
+        // Libro de Excel con hoja «Instrucciones» (Catálogo de llaves); sin ZipArchive, el CSV de siempre
+        if ($importador->plantillaXlsx() && EscritorXlsx::disponible()) {
+            return $this->libroPlantilla($request, $empresaId, $importador);
+        }
 
         [$encabezados, $ejemplo] = $this->tenant->conEmpresa($empresaId, fn () => $this->importaciones->plantilla($request->user(), $importador));
 
@@ -145,6 +149,49 @@ class ImportacionController extends Controller
             readfile($ruta);
             @unlink($ruta);
         }, $nombre.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /**
+     * Plantilla .xlsx de un padrón (plantillaXlsx()): primera hoja con los
+     * encabezados y la fila de ejemplo (la única que se lee al subir) y hoja
+     * «Instrucciones» con qué va en cada columna y los valores aceptados.
+     */
+    private function libroPlantilla(Request $request, int $empresaId, Importador $importador): StreamedResponse
+    {
+        [$renglones, $instrucciones] = $this->tenant->conEmpresa($empresaId, function () use ($request, $importador) {
+            $actor = $request->user();
+            $renglones = $this->importaciones->plantilla($actor, $importador);
+            $columnas = $this->importaciones->columnasVisibles($actor, $importador);
+            $instrucciones = [
+                ['Cómo llenar la hoja «'.$importador->titulo().'»'],
+                [''],
+                ['Un renglón por '.$importador->registro(), 'Escribe tus datos debajo de los encabezados, un renglón por '.$importador->registro().'. Borra el renglón de ejemplo.'],
+                ['Obligatorias', 'Las columnas con * son obligatorias; las demás puedes dejarlas vacías y completarlas después.'],
+                ['Lo que ya existe', 'Se reconoce por: '.$importador->nombreClave().'. Al guardar eliges si se deja como está o se actualiza; una celda vacía nunca borra lo que ya tiene.'],
+                ['Antes de guardar', 'Primero ves una vista previa: nada se guarda hasta que tocas Guardar.'],
+                ['Solo la primera hoja', 'Se lee solo la primera hoja. No cambies los encabezados. Hasta '.number_format($importador->maxFilas()).' renglones y '.(AdministradorImportaciones::MAX_KB / 1024).' MB por archivo.'],
+                [''],
+                ['Columna', 'Qué escribir'],
+            ];
+            foreach ($columnas as $c) {
+                $instrucciones[] = [$c->encabezado(), trim($c->ayuda.($c->ejemplo !== '' ? ' Ejemplo: '.$c->ejemplo.'.' : ''))];
+            }
+
+            return [$renglones, [...$instrucciones, ...$importador->instrucciones()]];
+        });
+
+        $anchos = array_map(fn ($t) => max(14, mb_strlen((string) $t) + 4), $renglones[0]);
+        $ruta = tempnam(sys_get_temp_dir(), 'plantilla');
+        (new EscritorXlsx)
+            ->hoja($importador->titulo(), $renglones, $anchos)
+            ->hoja('Instrucciones', $instrucciones, [32, 100], [0 => EscritorXlsx::TITULO], false)
+            ->guardar($ruta);
+
+        return response()->streamDownload(function () use ($ruta) {
+            readfile($ruta);
+            @unlink($ruta);
+        }, 'Plantilla_'.(preg_replace('/[^A-Za-z0-9]+/', '_', (string) Str::ascii($importador->titulo())) ?: 'importar').'.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     /**

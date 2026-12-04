@@ -165,7 +165,8 @@ class CatalogoSeeder extends Seeder
                     'robo' => ['Robo — seguimiento', 'bi-exclamation-octagon', []],
                     'recorridos_pc' => ['Recorridos', 'bi-fire', ['exportar', 'imprimir']],
                 ]],
-                'llaves' => ['Catálogo de llaves', 'bi-key', ['imprimir', 'exportar']],
+                // «importar»: Importar llaves desde Excel (docs/tecnico/importacion.md)
+                'llaves' => ['Catálogo de llaves', 'bi-key', ['imprimir', 'exportar', 'importar']],
                 'prestamo_llaves' => ['Préstamo de llaves', 'bi-key-fill', ['exportar']],
                 'gafetes' => ['Gafetes', 'bi-person-vcard', ['imprimir']],
                 'vouchers' => ['Vouchers de reposición', 'bi-receipt', ['imprimir', 'exportar']],

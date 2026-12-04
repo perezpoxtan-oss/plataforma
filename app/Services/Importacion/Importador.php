@@ -79,6 +79,18 @@ abstract class Importador
         return false;
     }
 
+    /**
+     * Renglones extra de la hoja «Instrucciones» de la plantilla .xlsx
+     * (valores aceptados, ejemplos…), debajo de «Qué va en cada columna».
+     * Se llama con la empresa fijada en el Tenant.
+     *
+     * @return list<list<string>>
+     */
+    public function instrucciones(): array
+    {
+        return [];
+    }
+
     /** ¿Tiene «Descargar lo que ya hay» en el mismo formato de la plantilla? */
     public function exportable(): bool
     {
