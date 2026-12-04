@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Credenciales\AdministradorCredenciales;
 use App\Services\EquiposAcceso\AdministradorEquipos;
 use App\Support\Tenancy\Tenant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Nucleo\CreaDatosNucleo;
@@ -72,7 +73,9 @@ trait CreaEquiposAcceso
             'sede_id' => $sede->id, 'nombre' => $marca === 'zkteco' ? 'Checador personal' : 'Torniquete personal', 'marca' => $marca,
             'numero_serie' => $marca === 'zkteco' ? 'CQZ7232460321' : 'DS-K1T341-0001', 'puerta' => 'Acceso de personal', 'sentido' => 'ambos',
         ]), $empresa);
-        $equipo->forceFill(['created_at' => now()->subDays(30)])->saveQuietly();
+        // Fecha fija anterior a los marcajes de las pruebas (2–4 nov 2026). Con «hace 30 días»
+        // las pruebas fallaban desde el 3 dic: el servicio ignora marcajes anteriores al alta del equipo
+        $equipo->forceFill(['created_at' => Carbon::parse('2026-10-01 00:00:00')])->saveQuietly();
         $this->tokens[$equipo->id] = $token;
 
         return $equipo->refresh();
