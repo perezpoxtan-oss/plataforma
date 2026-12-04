@@ -135,7 +135,8 @@ class PrestamoLlaveController extends Controller
         }
 
         $prestamo->load(['llave:id,nomenclatura,descripcion', 'colaborador:id,num_empleado,nombre,apellido_paterno,apellido_materno', 'entrego:id,name', 'sede:id,nombre']);
-        $mensaje = "Llave «{$prestamo->llave->nomenclatura}» entregada a {$prestamo->nombreReceptor()}.";
+        $mensaje = "Llave «{$prestamo->llave->nomenclatura}» entregada a {$prestamo->nombreReceptor()}."
+            .($prestamo->nota_departamento ? " Quedó anotado: {$prestamo->nota_departamento}" : '');
 
         if ($request->expectsJson()) {
             $html = $this->tenant->conEmpresa($empresaId, fn () => view('operacion.prestamo-llaves._ficha', [
@@ -149,6 +150,19 @@ class PrestamoLlaveController extends Controller
         }
 
         return redirect()->to(route('prestamo_llaves.index').'#prestamo-'.$prestamo->id)->with('ok', $mensaje);
+    }
+
+    /**
+     * Antes de «Dar salida»: al elegir la llave y a quién se le entrega, el
+     * diálogo pregunta si queda nota de otro departamento y si alguna regla
+     * pedirá motivo. Solo informa; prestar() lo revisa de nuevo.
+     */
+    public function revisar(Request $request): JsonResponse
+    {
+        Gate::authorize('prestamo_llaves.crear');
+        $empresaId = $this->empresaDeTrabajo($request);
+
+        return response()->json($this->tenant->conEmpresa($empresaId, fn () => $this->prestamos->revisar($request->user(), $request->query())));
     }
 
     public function recibir(Request $request, int $prestamo): RedirectResponse

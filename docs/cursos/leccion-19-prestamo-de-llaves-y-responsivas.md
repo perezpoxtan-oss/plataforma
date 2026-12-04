@@ -19,10 +19,11 @@
 3. Toca **Prestar Llave**. La sede ya viene elegida.
    - En la llave escribe `hdc-101` y Enter.
    - En el colaborador escribe `1007` y Enter (Mariana López).
-   - Garantía **INE**, folio `ine-1234`. Toca **Guardar y capturar siguiente**.
+   - Garantía **INE**, folio `ine-1234`. Toca **Dar salida** (el folio está en **Más datos**).
    - Sin cerrar: llave `hdc-vista-mar`, colaborador `1009`, garantía **Ninguna (Riesgo)**. Registra. El contador dice 2.
    - Prueba la llave `hdc-101` otra vez: el sistema avisa que **ya está fuera**.
    - Prueba la llave `hdc-site-ti` con el colaborador `1008` (Daniela, de Playa): el aviso rojo sale dentro del cuadro.
+   - Prueba la llave `hdc-bod-01` (es de **Ama de Llaves**) cuando esté en caseta, con el colaborador `1007` (Mariana, de Recepción): sale el aviso amarillo «no pertenece al departamento…»; toca **Dar salida** sin escribir motivo y revisa la **Nota** en su ficha.
 4. Cierra el cuadro y toca **Recibir Llave a Caseta** en `HDC-101`. Ahora está en el historial con la hora de regreso.
 5. Fíjate: como Agente **no** ves el botón de anular ni el **Excel (Auditoría)**.
 6. **`jefe.demo`:** abre Préstamo de llaves. Ves las dos sedes.
@@ -48,7 +49,8 @@
 ## Para recordar
 
 - **Escanear primero**: la llave (o el equipo) y luego el gafete. Con un lector USB no hace falta tocar nada más que Enter.
-- **Guardar y capturar siguiente** deja el cuadro abierto y limpio; la sede se queda.
+- **Dar salida** deja el cuadro abierto y limpio; la sede se queda.
+- Otro departamento o puesto **no** pide motivo: se presta y queda una **Nota**. Vencida, fuera de horario o con responsable permanente sí piden **Aprobar por excepción · motivo**.
 - Una llave **no se presta dos veces**: el sistema y la base lo impiden.
 - **Anular** es para errores de captura, no se borra nada. Solo Jefe y Administrador.
 - Una responsiva **no se guarda sin la firma**. La firma solo la ve quien tiene permiso en esa sede.

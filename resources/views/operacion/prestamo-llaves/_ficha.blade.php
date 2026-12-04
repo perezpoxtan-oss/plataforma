@@ -44,6 +44,10 @@
             {{-- C-17: se prestó aunque no cumplía las reglas de la llave --}}
             <div class="prestamo-excepcion"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Prestada por excepción: {{ $p->excepcion_motivo }}</div>
         @endif
+        @if ($p->nota_departamento)
+            {{-- 4 dic 2026: se prestó a alguien de otro departamento o puesto (sin motivo; queda la nota) --}}
+            <div class="nota-departamento-prestamo"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Nota: {{ $p->nota_departamento }}</div>
+        @endif
         <div class="prestamo-salio">
             <strong>Salió:</strong> @if ($esHoy) @fecha($p->prestado_en, 'H:i') @else @fecha($p->prestado_en, 'd/m/Y H:i') @endif
             (por {{ $p->entrego?->name ?? '—' }})

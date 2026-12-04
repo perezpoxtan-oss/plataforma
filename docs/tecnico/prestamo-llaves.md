@@ -9,10 +9,10 @@ Réplica de la "Bitácora de Llaves" de SEGCAT (`modules/llaves/bitacora_llaves.
 | Modelo | `app/Models/PrestamoLlave.php` (+ `Llave::prestamoAbierto()`) |
 | Reglas | `app/Services/PrestamoLlaves/AdministradorPrestamosLlaves.php` |
 | Pantalla | `app/Http/Controllers/Operacion/PrestamoLlaveController.php` |
-| Vistas | `resources/views/operacion/prestamo-llaves/index.blade.php`, `_ficha.blade.php` (ficha "LLAVE FUERA"), `_historial.blade.php` |
+| Vistas | `resources/views/operacion/prestamo-llaves/index.blade.php`, `_ficha.blade.php` (ficha "LLAVE FUERA"), `_historial.blade.php`, `_sede-prestar.blade.php` (selector de sede del diálogo) |
 | Comportamiento | bloque "Operación: Préstamo de llaves y Responsivas" al final de `public/js/plataforma.js` |
 | Estilos | bloque del mismo nombre al final de `public/css/plataforma.css` y `public/css/modos-pantalla.css` |
-| Pruebas | `tests/Feature/Seguridad/PrestamoLlavesTest.php` |
+| Pruebas | `tests/Feature/Seguridad/PrestamoLlavesTest.php`, `EtapaDosActivosTest.php` (reglas C-17 y nota de otro departamento) |
 
 ## Tabla (migración `2026_10_10_000210_crear_prestamos_llaves_y_responsivas`)
 
@@ -28,6 +28,8 @@ Réplica de la "Bitácora de Llaves" de SEGCAT (`modules/llaves/bitacora_llaves.
 | `prestado_en`, `entregado_por` | Salida (UTC) y guardia que entregó |
 | `devuelto_en`, `recibido_por` | Regreso (UTC) y guardia que recibió |
 | `anulado`, `anulado_en`, `anulado_por` | Captura equivocada (no se borra) |
+| `excepcion_motivo` | Motivo escrito al prestar sin cumplir una regla (vencida, horario, responsable permanente) |
+| `nota_departamento` | Nota automática si quien se la lleva no es del departamento o puesto de la llave (4 dic 2026) |
 | `llave_en_uso` | Columna generada: `llave_id` si está en uso y no anulado; `NULL` si no. **Única**: la base impide que una llave quede prestada dos veces |
 | `creado_por`, `actualizado_por`, timestamps | Auditoría |
 
@@ -38,6 +40,7 @@ Réplica de la "Bitácora de Llaves" de SEGCAT (`modules/llaves/bitacora_llaves.
 | Método y ruta | Nombre | Permiso | Qué hace |
 |---|---|---|---|
 | `GET /prestamo-llaves` | `prestamo_llaves.index` | `prestamo_llaves.ver` | Pestañas Llaves en Uso / Historial de Entregas (últimos 300) y el diálogo "Prestar Llave" |
+| `GET /prestamo-llaves/revisar?sede_id=&llave_id=&colaborador_id=` (o `receptor_tipo`/`receptor_id`) | `prestamo_llaves.revisar` | `prestamo_llaves.crear` | Solo informa, antes de guardar: `{nota, reglas, mensaje}` (nota de otro departamento; reglas que pedirán motivo). Datos incompletos, de otra sede o fuera del alcance: todo `null`/vacío. `prestar()` revisa todo de nuevo |
 | `POST /prestamo-llaves` | `prestamo_llaves.store` | `prestamo_llaves.crear` | Prestar. Con `Accept: application/json` responde **201** `{ok, mensaje, llave_id, ficha}` (la ficha ya dibujada) o **422** `{errores}`; sin JavaScript redirige |
 | `PATCH /prestamo-llaves/{id}/recibir` | `prestamo_llaves.recibir` | `prestamo_llaves.editar` | EN USO → DEVUELTA |
 | `PATCH /prestamo-llaves/{id}/anular` | `prestamo_llaves.anular` | `prestamo_llaves.eliminar` | Anular (captura equivocada) |
@@ -73,11 +76,19 @@ El lector necesita además `llaves.ver` (tipo `llave`) y `colaboradores.ver` (ti
 - **Anular**: solo un préstamo EN USO no anulado. La llave queda libre de inmediato y el préstamo pasa al Historial marcado ANULADO.
 - **Reactivar**: solo un anulado. Si estaba EN USO y esa llave ya se volvió a prestar, se rechaza ("No se puede reactivar — esa llave ya se volvió a prestar…").
 - **Transiciones prohibidas** (mensaje claro, sin cambios): recibir dos veces, recibir o anular un anulado, anular uno devuelto, reactivar uno que no está anulado.
-- **Guardar y capturar siguiente**: el diálogo se envía por `fetch`; al guardar pinta la ficha nueva, limpia llave, colaborador y garantía, deja la sede y vuelve a poner el cursor en la llave (el lector USB escribe ahí). Avisa en pantalla si la llave escaneada ya está fuera o es de otra sede.
+- **Dar salida** (antes «Guardar y capturar siguiente»): el diálogo se envía por `fetch`; al guardar pinta la ficha nueva, limpia llave, colaborador y garantía, deja la sede y vuelve a poner el cursor en la llave (el lector USB escribe ahí). Avisa en pantalla si la llave escaneada ya está fuera o es de otra sede.
 - **Sede sugerida**: si el usuario tiene una sola sede, ya viene elegida; si no, la de su colaborador.
-- **Auditoría**: `prestamo_llaves.creado`, `prestamo_llaves.recibido`, `prestamo_llaves.anulado`, `prestamo_llaves.reactivado` (con llave, garantía y estado).
+- **Auditoría**: `prestamo_llaves.otro_departamento` (`{llave, nota}`; «Préstamo a otro departamento»), `prestamo_llaves.excepcion`, `prestamo_llaves.creado` (su foto lleva `nota_departamento`), `prestamo_llaves.recibido`, `prestamo_llaves.anulado`, `prestamo_llaves.reactivado` (con llave, garantía y estado).
 - **Fechas**: se guardan en UTC y se muestran con `@fecha` (hora local). En "Llaves en Uso" la salida de hoy se ve solo con la hora; la de otro día, con la fecha.
 - Sin N+1: la lista carga sede, llave, colaborador y guardias con `with()`.
+
+## Diálogo «Prestar Llave» simple y nota de otro departamento (pedido del dueño, 4 dic 2026)
+
+**Diálogo.** Lo esencial a la vista: Llave (lector), «¿A quién se la entregas?» (receptor general con los tres tipos como botones de 44 px), aviso de nota, aviso «Aprobar por excepción · motivo», ID Dejada en Garantía y **Dar salida**. En **Más datos** (`<details>` plegado): la sede cuando el usuario tiene una sola y el folio de la identificación (se abre solo si vuelve con `old('folio_garantia')`). Con varias sedes, la sede queda arriba. Mismos nombres de campos (`sede_id`, `llave_id`, `colaborador_id`, `receptor_tipo`, `receptor_id`, `tipo_garantia`, `folio_garantia`, `excepcion_motivo`) y misma etiqueta `<dialog>`. Ya elegida la llave o la persona, solo se ve su renglón verde con «Cambiar» (CSS con `:has`, solo en este diálogo). En el celular (≤ 575 px) es de pantalla completa (`100dvh`) con los botones fijos abajo; en escritorio, 560 px de ancho y sin scroll en el caso común. Modo Noche y Sol en `modos-pantalla.css`. Estilos: bloque «Diálogo Prestar Llave» de `plataforma.css`.
+
+**Regla.** `reglasNoCumplidas()` ya no incluye el departamento ni el puesto objetivo: solo caducidad, horario y responsable permanente (piden motivo, como antes). `notaDepartamento(Llave, receptor)` arma la nota (el puesto manda sobre el departamento, como antes): «X no pertenece al departamento «D».», «X no tiene el puesto «P».» o, para persona del padrón o empresa externa, «X no es colaborador del departamento «D».». Se guarda en **`prestamos_llaves.nota_departamento`** (string 255, nullable; migración `2026_12_04_000100_nota_departamento_en_prestamos` con `down()`). Se eligió una columna nueva en vez de reutilizar `excepcion_motivo` para no mezclar «lo que escribió la caseta» con «lo que la plataforma anotó» y para que los informes de excepciones sigan contando solo las que pidieron motivo. Se muestra en la ficha, el Historial de Entregas, el historial de la llave, el aviso verde al guardar y el detalle de **Entregas y recepciones** (`HistorialActivos`). El Excel (Auditoría) no cambió de columnas.
+
+**Antes de guardar.** `plataforma.js` (bloque Prestar Llave) llama a `prestamo_llaves.revisar` al elegir llave y persona (lector, renglón del padrón o cambio de sede) y pinta la nota (amarillo, «Puedes entregarla; quedará anotado.») y, si hay otra regla, abre de una vez «Aprobar por excepción · motivo». Si la respuesta llega tarde (ya cambió la llave o la persona) se descarta.
 
 ## Qué se corrigió respecto a SEGCAT
 

@@ -4155,7 +4155,7 @@ document.addEventListener('click', function (e) {
         }
     });
 
-    function mostrarExcepcion(form, texto) {
+    function mostrarExcepcion(form, texto, sinFoco) {
         var caja = form.querySelector('[data-excepcion-llave]');
         if (!caja) { return; }
         caja.hidden = false;
@@ -4163,8 +4163,62 @@ document.addEventListener('click', function (e) {
         var motivo = caja.querySelector('textarea');
         motivo.disabled = false;
         motivo.required = true;
-        motivo.focus();
+        if (!sinFoco) { motivo.focus(); }
     }
+
+    /* Otro departamento o puesto (4 dic 2026): aviso amarillo antes de guardar; se presta sin motivo y queda anotado */
+    function ponerNota(form, texto) {
+        var caja = form.querySelector('[data-nota-departamento]');
+        if (!caja) { return; }
+        caja.querySelector('[data-nota-departamento-texto]').textContent = texto ? texto + ' Puedes entregarla; quedará anotado.' : '';
+        caja.hidden = !texto;
+    }
+
+    var revisiones = new WeakMap();
+
+    function revisarPrestamo(form) {
+        ponerNota(form, '');
+        var url = form.dataset.urlRevisar;
+        var llave = form.querySelector('[name="llave_id"]');
+        var sede = form.querySelector('[name="sede_id"]');
+        var colab = form.querySelector('[name="colaborador_id"]');
+        var tipo = form.querySelector('[name="receptor_tipo"]');
+        var externo = form.querySelector('[name="receptor_id"]');
+        var conColab = colab && !colab.disabled && colab.value;
+        var conExterno = externo && !externo.disabled && externo.value;
+        if (!url || !llave || !llave.value || !sede || !sede.value || !(conColab || conExterno)) { return; }
+        var datos = { sede_id: sede.value, llave_id: llave.value };
+        if (conColab) { datos.colaborador_id = colab.value; } else { datos.receptor_tipo = tipo ? tipo.value : ''; datos.receptor_id = externo.value; }
+        var clave = JSON.stringify(datos);
+        revisiones.set(form, clave);
+        fetch(url + '?' + new URLSearchParams(datos).toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { if (!r.ok) { throw new Error(String(r.status)); } return r.json(); })
+            .then(function (r) {
+                if (revisiones.get(form) !== clave) { return; } // ya cambió la llave o la persona
+                ponerNota(form, r.nota || '');
+                if (r.mensaje) { mostrarExcepcion(form, r.mensaje, true); }
+            })
+            .catch(function () { /* solo informa: al guardar se revisa de nuevo */ });
+    }
+
+    document.addEventListener('lector:elegido', function (e) {
+        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
+        if (form) { setTimeout(function () { revisarPrestamo(form); }, 0); }
+    });
+
+    document.addEventListener('click', function (e) {
+        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
+        if (!form) { return; }
+        if (e.target.closest('.opcion-receptor')) { revisarPrestamo(form); return; }
+        if (e.target.closest('[data-lector-limpiar], [data-receptor-limpiar]')) { revisiones.delete(form); ponerNota(form, ''); ocultarExcepcion(form); }
+    });
+
+    document.addEventListener('change', function (e) {
+        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
+        if (!form) { return; }
+        if (e.target.matches('[data-receptor-opcion]')) { revisiones.delete(form); ponerNota(form, ''); ocultarExcepcion(form); }
+        if (e.target.matches('[data-sede-prestamo]')) { ocultarExcepcion(form); revisarPrestamo(form); }
+    });
 
     function ocultarExcepcion(form) {
         var caja = form.querySelector('[data-excepcion-llave]');
@@ -4183,6 +4237,8 @@ document.addEventListener('click', function (e) {
 
     function limpiarParaSiguiente(form) {
         ocultarExcepcion(form);
+        revisiones.delete(form);
+        ponerNota(form, '');
         form.querySelectorAll('[data-receptor]').forEach(function (c) { if (window.Receptor) { window.Receptor.poner(c, null); } });
         ['llave_id', 'colaborador_id'].forEach(function (n) {
             var caja = cajaLector(form, n);
@@ -4238,7 +4294,7 @@ document.addEventListener('click', function (e) {
         if (texto) { texto.textContent = 'Guardando...'; }
         function terminar() {
             if (boton) { boton.disabled = false; }
-            if (texto) { texto.textContent = boton.dataset.textoOriginal || 'Guardar y capturar siguiente'; }
+            if (texto) { texto.textContent = boton.dataset.textoOriginal || 'Dar salida'; }
         }
 
         fetch(form.action, {

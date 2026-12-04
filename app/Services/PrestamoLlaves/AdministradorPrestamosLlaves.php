@@ -139,13 +139,16 @@ class AdministradorPrestamosLlaves
         $colaborador = $receptor instanceof Colaborador ? $receptor : null;
 
         $excepcion = null;
+        $nota = null;
         try {
-            $prestamo = DB::transaction(function () use ($actor, $datos, $sede, $colaborador, $tipoReceptor, $receptor, &$excepcion) {
+            $prestamo = DB::transaction(function () use ($actor, $datos, $sede, $colaborador, $tipoReceptor, $receptor, &$excepcion, &$nota) {
                 // Bloquea la llave mientras se revisa que no esté prestada (dos casetas a la vez)
                 $llave = Llave::whereKey((int) $datos['llave_id'])->lockForUpdate()->first();
                 $this->llaveDisponible($llave, $sede);
-                // C-17 (DD-09): reglas de la llave; si no las cumple, se presta solo con motivo
+                // C-17 (DD-09): reglas de la llave; si no las cumple, se presta solo con motivo.
+                // Otro departamento o puesto ya no pide motivo: se presta y queda la nota (4 dic 2026)
                 $reglas = $this->reglasNoCumplidas($llave, $receptor, $sede);
+                $nota = $this->notaDepartamento($llave, $receptor);
                 if ($reglas !== [] && ($datos['excepcion_motivo'] ?? null) === null) {
                     throw ValidationException::withMessages(['excepcion_motivo' => 'La llave '.$llave->nomenclatura.' no cumple sus reglas: '
                         .implode(' ', $reglas).' Si de todos modos se presta, escribe el motivo (queda registrado).']);
@@ -161,6 +164,7 @@ class AdministradorPrestamosLlaves
                     'tipo_garantia' => $datos['tipo_garantia'],
                     'folio_garantia' => $datos['folio_garantia'] ?? null,
                     'excepcion_motivo' => $excepcion['motivo'] ?? null,
+                    'nota_departamento' => $nota,
                 ]);
                 $prestamo->forceFill(['estado' => PrestamoLlave::EN_USO, 'prestado_en' => now(), 'entregado_por' => $actor->id])->save();
 
@@ -175,6 +179,10 @@ class AdministradorPrestamosLlaves
         if ($excepcion !== null) {
             $this->auditoria->auditar($actor, 'prestamo_llaves.excepcion', $prestamo, null, ['llave' => $prestamo->llave?->nomenclatura,
                 'no_cumplia' => $excepcion['reglas'], 'motivo' => $excepcion['motivo']]);
+        }
+        if ($nota !== null) {
+            $this->auditoria->auditar($actor, 'prestamo_llaves.otro_departamento', $prestamo, null, ['llave' => $prestamo->llave?->nomenclatura,
+                'nota' => $nota]);
         }
 
         return $prestamo;
@@ -404,17 +412,74 @@ class AdministradorPrestamosLlaves
                 $reglas[] = 'está fuera de su horario ('.$horarios->map(fn ($h) => $h->inicio().'–'.$h->fin())->join(', ').').';
             }
         }
+        // El departamento o puesto objetivo ya no es regla con motivo: ver notaDepartamento()
         $colaborador = $receptor instanceof Colaborador ? $receptor : null;
-        if ($llave->puesto_id !== null && (int) ($colaborador?->puesto_id) !== (int) $llave->puesto_id) {
-            $reglas[] = 'es para el puesto «'.($llave->puesto?->nombre ?? '—').'».';
-        } elseif ($llave->puesto_id === null && $llave->departamento_id !== null && (int) ($colaborador?->departamento_id) !== (int) $llave->departamento_id) {
-            $reglas[] = 'es para el departamento «'.($llave->departamento?->nombre ?? '—').'».';
-        }
         if ($llave->colaborador_id !== null && (int) ($colaborador?->id) !== (int) $llave->colaborador_id) {
             $reglas[] = 'está ASIGNADA a '.($llave->colaborador?->nombreCompleto() ?? '—').' (responsable permanente).';
         }
 
         return $reglas;
+    }
+
+    /**
+     * Llave dirigida a un departamento o puesto y quien se la lleva no es de
+     * él: se presta sin motivo, pero queda esta nota en el préstamo y en la
+     * auditoría. El puesto manda sobre el departamento (como antes). null =
+     * sin nota. Persona del padrón o empresa externa: «no es colaborador de…».
+     */
+    public function notaDepartamento(Llave $llave, Model $receptor): ?string
+    {
+        $colaborador = $receptor instanceof Colaborador ? $receptor : null;
+        $nombre = Receptor::nombreDe($receptor);
+        if ($llave->puesto_id !== null) {
+            if ($colaborador !== null && (int) $colaborador->puesto_id === (int) $llave->puesto_id) {
+                return null;
+            }
+            $puesto = '«'.($llave->puesto?->nombre ?? '—').'»';
+
+            return $colaborador !== null ? "{$nombre} no tiene el puesto {$puesto}." : "{$nombre} no es colaborador del puesto {$puesto}.";
+        }
+        if ($llave->departamento_id !== null) {
+            if ($colaborador !== null && (int) $colaborador->departamento_id === (int) $llave->departamento_id) {
+                return null;
+            }
+            $departamento = '«'.($llave->departamento?->nombre ?? '—').'»';
+
+            return $colaborador !== null ? "{$nombre} no pertenece al departamento {$departamento}." : "{$nombre} no es colaborador del departamento {$departamento}.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Antes de guardar (lo pide el diálogo al elegir llave y receptor): la
+     * nota de otro departamento y las reglas que pedirán motivo. Nada de lo
+     * que diga aquí se confía al prestar: prestar() lo revisa de nuevo.
+     *
+     * @param  array<string, mixed>  $entrada
+     * @return array{nota: ?string, reglas: list<string>, mensaje: ?string}
+     */
+    public function revisar(User $actor, array $entrada): array
+    {
+        $vacio = ['nota' => null, 'reglas' => [], 'mensaje' => null];
+        $sede = $this->sedesParaPrestar($actor)->firstWhere('id', (int) ($entrada['sede_id'] ?? 0));
+        $llave = is_numeric($entrada['llave_id'] ?? null) ? Llave::find((int) $entrada['llave_id']) : null;
+        if ($sede === null || $llave === null || (int) $llave->sede_id !== $sede->id) {
+            return $vacio;
+        }
+        try {
+            [, $receptor] = $this->receptorValido($entrada, $sede);
+        } catch (ValidationException) {
+            return $vacio;
+        }
+        $reglas = $this->reglasNoCumplidas($llave, $receptor, $sede);
+
+        return [
+            'nota' => $this->notaDepartamento($llave, $receptor),
+            'reglas' => $reglas,
+            'mensaje' => $reglas === [] ? null : 'La llave '.$llave->nomenclatura.' no cumple sus reglas: '.implode(' ', $reglas)
+                .' Si de todos modos se presta, escribe el motivo (queda registrado).',
+        ];
     }
 
     /**
@@ -562,6 +627,7 @@ class AdministradorPrestamosLlaves
             'folio_garantia' => $p->folio_garantia,
             'estado' => $p->etiquetaEstado(),
             'excepcion' => $p->excepcion_motivo,
+            'nota_departamento' => $p->nota_departamento,
             'prestado_en' => $p->prestado_en?->toIso8601String(),
             'devuelto_en' => $p->devuelto_en?->toIso8601String(),
         ];

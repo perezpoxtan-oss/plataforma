@@ -87,7 +87,7 @@ class LectorAuditoria
         'eliminado' => 'Eliminación', 'eliminada' => 'Eliminación', 'eliminado_definitivo' => 'Eliminación definitiva',
         'desbloqueado' => 'Desbloqueo', 'rol_asignado' => 'Asignación de rol',
         'restringido' => 'Acceso restringido', 'restriccion_quitada' => 'Restricción quitada', 'no_regreso' => 'No regresó',
-        'excepcion' => 'Préstamo por excepción',
+        'excepcion' => 'Préstamo por excepción', 'otro_departamento' => 'Préstamo a otro departamento',
         // Decisión 10: equipos de acceso (ZKTeco, Hikvision)
         'sin_salida' => 'Cerrado sin salida (entró de nuevo; antipassback)', 'baja' => 'Baja', 'marcaje_rechazado' => 'Marcaje rechazado (credencial no vigente)',
         'token' => 'Token nuevo', 'sincronizacion' => 'Altas y bajas en cola (Sincronizar)', 'equipos_acceso' => 'Ajustes de equipos de acceso',
