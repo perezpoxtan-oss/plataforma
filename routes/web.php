@@ -454,6 +454,7 @@ Route::middleware('auth')->group(function () {
     // C-16: selector «¿A quién se le entrega?» (personas y empresas externas)
     Route::get('/receptores/buscar', [ReceptorController::class, 'buscar'])->middleware('throttle:receptores.buscar')->name('receptores.buscar');
     Route::post('/prestamo-llaves', [PrestamoLlaveController::class, 'store'])->name('prestamo_llaves.store');
+    Route::get('/prestamo-llaves/revisar', [PrestamoLlaveController::class, 'revisar'])->name('prestamo_llaves.revisar');
     Route::get('/prestamo-llaves/exportar', [PrestamoLlaveController::class, 'exportar'])->name('prestamo_llaves.exportar');
     Route::get('/prestamo-llaves/llaves/{llave}/historial', [PrestamoLlaveController::class, 'historial'])->whereNumber('llave')->name('prestamo_llaves.historial');
     Route::patch('/prestamo-llaves/{prestamo}/recibir', [PrestamoLlaveController::class, 'recibir'])->whereNumber('prestamo')->name('prestamo_llaves.recibir');

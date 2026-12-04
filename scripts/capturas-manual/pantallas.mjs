@@ -928,6 +928,17 @@ const pases = [
     { archivo: 'pases-salida/reloj-firma.png', cuenta: 'admin', url: '/pases-salida', recorte: recorteDe('.ficha-card, article, .tarjeta-pase, .card', 'Esperando firma') },
 ];
 
+// Prestar Llave: elige la llave y al colaborador como lo haría el lector (escribe y espera a que se elija solo)
+const elegirEnPrestar = async (h, llave, colaborador) => {
+    await h.dialogo('dialogoPrestarLlave');
+    for (const [sel, texto] of [['#prestamo_llave', llave], ['#prestamo_colaborador_colaborador', colaborador]]) {
+        const c = h.p.locator(sel).first();
+        await c.click(); await c.pressSequentially(texto, { delay: 20 });
+        await h.p.waitForTimeout(1800);
+    }
+    await h.p.waitForTimeout(800);
+};
+
 const prestamo = [
     { archivo: 'prestamo-llaves/llaves-en-uso.png', cuenta: 'admin', url: '/prestamo-llaves' },
     { archivo: 'prestamo-llaves/celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular' },
@@ -935,6 +946,11 @@ const prestamo = [
     { archivo: 'prestamo-llaves/historial-llave.png', cuenta: 'admin', url: '/prestamo-llaves', antes: async (h) => { await h.botonDe('[data-historial-llave], button[title*="istorial"]', 'HDP-ALBERCA'); }, recorte: D('dialogoHistorialLlave') },
     { archivo: 'prestamo-llaves/no-regreso.png', cuenta: 'admin', url: '/prestamo-llaves', recorte: recorteDe('.ficha-card, article, .card, .tarjeta-llave', 'NO REGRES') },
     { archivo: 'prestamo-llaves/prestar.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); }, recorte: D('dialogoPrestarLlave') },
+    // Otro departamento: aviso amarillo, se presta sin motivo (Mariana es de Recepción; la llave, de Ama de Llaves)
+    { archivo: 'prestamo-llaves/prestar-otro-departamento.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007'); }, recorte: D('dialogoPrestarLlave') },
+    { archivo: 'prestamo-llaves/prestar-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007'); } },
+    // Llave vencida: pide «Aprobar por excepción · motivo» antes de guardar
+    { archivo: 'prestamo-llaves/prestar-excepcion.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-101', '1007'); }, recorte: D('dialogoPrestarLlave') },
     { archivo: 'prestamo-llaves/semaforo.png', cuenta: 'agente', url: '/prestamo-llaves' },
     // Recibe una llave escaneándola
     { archivo: 'prestamo-llaves/recibir-escaneando.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 560 },

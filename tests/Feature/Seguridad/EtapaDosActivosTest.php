@@ -329,7 +329,7 @@ class EtapaDosActivosTest extends TestCase
     // ============================================================ C-17
 
     /** Prueba de GC: llave vencida (pide motivo; con motivo queda registrado). */
-    public function test_llave_vencida_fuera_de_horario_o_de_otro_puesto_pide_motivo(): void
+    public function test_llave_vencida_fuera_de_horario_o_con_responsable_permanente_pide_motivo(): void
     {
         $this->travelTo(Carbon::parse('2026-10-20 10:00', 'America/Cancun'));
         $c = $this->colaborador('1007');
@@ -356,14 +356,106 @@ class EtapaDosActivosTest extends TestCase
         // Puesto objetivo y responsable permanente
         $puesto = $this->enEmpresa(fn () => Puesto::create(['nombre' => 'Ama de llaves']));
         $dePuesto = $this->llave('HDC-PUE', ['puesto_id' => $puesto->id]);
-        $this->prestar($dePuesto, ['colaborador_id' => $c->id])->assertStatus(422)->assertJsonPath('errores.excepcion_motivo.0', fn ($m) => str_contains($m, 'es para el puesto «Ama de llaves».'));
+        // Otro puesto (4 dic 2026): ya no pide motivo; se presta y queda la nota
+        $this->prestar($dePuesto, ['colaborador_id' => $c->id])->assertCreated()
+            ->assertJsonPath('mensaje', 'Llave «HDC-PUE» entregada a Persona Num1007. Quedó anotado: Persona Num1007 no tiene el puesto «Ama de llaves».');
+        $this->enEmpresa(fn () => PrestamoLlave::where('llave_id', $dePuesto->id)->update(['estado' => 'devuelta', 'devuelto_en' => now()]));
         $ama = $this->colaborador('2000', ['puesto_id' => $puesto->id]);
         $this->prestar($dePuesto, ['colaborador_id' => $ama->id])->assertCreated();
+        $this->assertNull($this->enEmpresa(fn () => PrestamoLlave::where('llave_id', $dePuesto->id)->latest('id')->firstOrFail()->nota_departamento));
 
         $asignada = $this->llave('HDC-ASG', ['colaborador_id' => $ama->id]);
         $this->prestar($asignada, ['colaborador_id' => $c->id])->assertStatus(422)->assertJsonPath('errores.excepcion_motivo.0', fn ($m) => str_contains($m, 'está ASIGNADA a Persona Num2000 (responsable permanente).'));
         $this->enEmpresa(fn () => PrestamoLlave::where('llave_id', $dePuesto->id)->update(['estado' => 'devuelta', 'devuelto_en' => now()]));
         $this->prestar($asignada, ['colaborador_id' => $ama->id])->assertCreated();
+    }
+
+    /** 4 dic 2026: otro departamento → se presta sin motivo, con nota visible y en la auditoría. */
+    public function test_colaborador_de_otro_departamento_se_presta_con_nota(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-20 10:00', 'America/Cancun'));
+        [$ama, $recepcion] = $this->enEmpresa(fn () => [Departamento::create(['nombre' => 'Ama de Llaves']), Departamento::create(['nombre' => 'Recepción'])]);
+        $mariana = $this->colaborador('1007', ['nombre' => 'Mariana', 'apellido_paterno' => 'López', 'departamento_id' => $recepcion->id]);
+        $camarista = $this->colaborador('1008', ['departamento_id' => $ama->id]);
+        $bodega = $this->llave('HDC-BOD', ['departamento_id' => $ama->id]);
+
+        // Antes de guardar, el diálogo pregunta y muestra el aviso amarillo
+        $this->actingAs($this->admin)->getJson(route('prestamo_llaves.revisar', ['sede_id' => $this->centro->id, 'llave_id' => $bodega->id, 'colaborador_id' => $mariana->id]))
+            ->assertOk()->assertExactJson(['nota' => 'Mariana López no pertenece al departamento «Ama de Llaves».', 'reglas' => [], 'mensaje' => null]);
+        $this->actingAs($this->admin)->getJson(route('prestamo_llaves.revisar', ['sede_id' => $this->centro->id, 'llave_id' => $bodega->id, 'colaborador_id' => $camarista->id]))
+            ->assertOk()->assertJsonPath('nota', null);
+
+        $this->prestar($bodega, ['colaborador_id' => $mariana->id])->assertCreated()
+            ->assertJsonPath('mensaje', 'Llave «HDC-BOD» entregada a Mariana López. Quedó anotado: Mariana López no pertenece al departamento «Ama de Llaves».')
+            ->assertJsonPath('ficha', fn ($html) => str_contains($html, 'Nota: Mariana López no pertenece al departamento «Ama de Llaves».'));
+        $p = $this->enEmpresa(fn () => PrestamoLlave::firstOrFail());
+        $this->assertSame('Mariana López no pertenece al departamento «Ama de Llaves».', $p->nota_departamento);
+        $this->assertNull($p->excepcion_motivo);
+        $this->assertSame(0, Auditoria::where('evento', 'prestamo_llaves.excepcion')->count());
+        $auditoria = Auditoria::where('evento', 'prestamo_llaves.otro_departamento')->firstOrFail();
+        $this->assertSame(['llave' => 'HDC-BOD', 'nota' => 'Mariana López no pertenece al departamento «Ama de Llaves».'], $auditoria->despues);
+        $this->assertSame('Mariana López no pertenece al departamento «Ama de Llaves».', Auditoria::where('evento', 'prestamo_llaves.creado')->firstOrFail()->despues['nota_departamento']);
+
+        // Se ve en la ficha, en el historial de la llave y, ya recibida, en el Historial de Entregas
+        $this->actingAs($this->admin)->get('/prestamo-llaves')->assertSee('Nota: Mariana López no pertenece al departamento «Ama de Llaves».');
+        $this->actingAs($this->admin)->get(route('prestamo_llaves.historial', $bodega->id))->assertSee('Nota: Mariana López no pertenece al departamento «Ama de Llaves».');
+        $this->actingAs($this->admin)->patch("/prestamo-llaves/{$p->id}/recibir")->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->get('/prestamo-llaves')->assertSee('Nota: Mariana López no pertenece al departamento «Ama de Llaves».');
+
+        // De su departamento: sin nota
+        $this->prestar($bodega, ['colaborador_id' => $camarista->id])->assertCreated()->assertJsonPath('mensaje', 'Llave «HDC-BOD» entregada a Persona Num1008.');
+        $this->assertNull($this->enEmpresa(fn () => PrestamoLlave::latest('id')->firstOrFail()->nota_departamento));
+    }
+
+    public function test_vencida_y_de_otro_departamento_pide_motivo_y_tambien_queda_la_nota(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-20 10:00', 'America/Cancun'));
+        $ama = $this->enEmpresa(fn () => Departamento::create(['nombre' => 'Ama de Llaves']));
+        $c = $this->colaborador('1007');
+        $vencida = $this->llave('HDC-VEN', ['fecha_caducidad' => '2026-10-10', 'departamento_id' => $ama->id]);
+
+        $this->actingAs($this->admin)->getJson(route('prestamo_llaves.revisar', ['sede_id' => $this->centro->id, 'llave_id' => $vencida->id, 'colaborador_id' => $c->id]))
+            ->assertOk()->assertJsonPath('nota', 'Persona Num1007 no pertenece al departamento «Ama de Llaves».')
+            ->assertJsonPath('reglas', ['está VENCIDA desde el 10/10/2026.']);
+        // La regla del departamento ya no aparece en el motivo que se pide
+        $this->prestar($vencida, ['colaborador_id' => $c->id])->assertStatus(422)
+            ->assertJsonPath('errores.excepcion_motivo.0', 'La llave HDC-VEN no cumple sus reglas: está VENCIDA desde el 10/10/2026. Si de todos modos se presta, escribe el motivo (queda registrado).');
+        $this->prestar($vencida, ['colaborador_id' => $c->id, 'excepcion_motivo' => 'Urgencia'])->assertCreated();
+        $p = $this->enEmpresa(fn () => PrestamoLlave::firstOrFail());
+        $this->assertSame(['Urgencia', 'Persona Num1007 no pertenece al departamento «Ama de Llaves».'], [$p->excepcion_motivo, $p->nota_departamento]);
+        $this->assertSame(['está VENCIDA desde el 10/10/2026.'], Auditoria::where('evento', 'prestamo_llaves.excepcion')->firstOrFail()->despues['no_cumplia']);
+        $this->assertSame(1, Auditoria::where('evento', 'prestamo_llaves.otro_departamento')->count());
+        $this->actingAs($this->admin)->get('/prestamo-llaves')->assertSee('Prestada por excepción: Urgencia')
+            ->assertSee('Nota: Persona Num1007 no pertenece al departamento «Ama de Llaves».');
+    }
+
+    public function test_persona_externa_o_empresa_con_llave_de_departamento_queda_con_nota(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-20 10:00', 'America/Cancun'));
+        $mantenimiento = $this->enEmpresa(fn () => Departamento::create(['nombre' => 'Mantenimiento']));
+        $elevadores = $this->proveedor('Elevadores del Sur');
+        $tecnico = $this->persona('Pedro Can', $elevadores);
+        $cuarto = $this->llave('HDC-MAQ', ['departamento_id' => $mantenimiento->id]);
+        $azotea = $this->llave('HDC-AZO', ['departamento_id' => $mantenimiento->id]);
+
+        $this->prestar($cuarto, ['receptor_tipo' => 'persona', 'receptor_id' => $tecnico->id])->assertCreated();
+        $this->prestar($azotea, ['receptor_tipo' => 'proveedor', 'receptor_id' => $elevadores->id])->assertCreated();
+        $notas = $this->enEmpresa(fn () => PrestamoLlave::orderBy('id')->pluck('nota_departamento')->all());
+        $this->assertSame(['Pedro Can (Elevadores del Sur) no es colaborador del departamento «Mantenimiento».',
+            'Elevadores del Sur no es colaborador del departamento «Mantenimiento».'], $notas);
+    }
+
+    public function test_revisar_antes_de_prestar_respeta_permisos_y_no_revela_nada_ajeno(): void
+    {
+        $l = $this->llave('HDC-1');
+        $c = $this->colaborador('1');
+        $director = $this->crearUsuario($this->empresa, 'Director');
+        $this->actingAs($director)->getJson(route('prestamo_llaves.revisar', ['sede_id' => $this->centro->id, 'llave_id' => $l->id, 'colaborador_id' => $c->id]))->assertForbidden();
+        // Datos incompletos o de otra sede: sin aviso (al prestar se valida todo)
+        $this->actingAs($this->admin)->getJson(route('prestamo_llaves.revisar', ['sede_id' => 999999, 'llave_id' => $l->id, 'colaborador_id' => $c->id]))
+            ->assertOk()->assertExactJson(['nota' => null, 'reglas' => [], 'mensaje' => null]);
+        $this->actingAs($this->admin)->getJson(route('prestamo_llaves.revisar', ['sede_id' => $this->centro->id, 'llave_id' => $l->id]))
+            ->assertOk()->assertExactJson(['nota' => null, 'reglas' => [], 'mensaje' => null]);
     }
 
     // ============================================================ C-20
