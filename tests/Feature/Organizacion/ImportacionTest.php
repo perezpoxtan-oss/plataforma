@@ -179,7 +179,8 @@ class ImportacionTest extends TestCase
             $this->actingAs($this->admin)->get("/importar/{$tipo}/plantilla")->assertOk();
             $this->actingAs($this->admin)->get("/importar/{$tipo}")->assertOk()->assertSee('Descargar plantilla')->assertSee('Revisar archivo');
         }
-        $this->actingAs($this->admin)->get('/importar/llaves')->assertNotFound();
+        // Un tipo desconocido responde 404 (llaves ya se importa: tests/Feature/Seguridad/ImportarLlavesTest.php)
+        $this->actingAs($this->admin)->get('/importar/inexistente')->assertNotFound();
     }
 
     public function test_el_boton_importar_sale_en_cada_lista_solo_con_el_permiso(): void

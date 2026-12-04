@@ -153,6 +153,31 @@ Reactivar una llave es lo mismo que marcar **Recuperado** en su voucher: siempre
 
 Toca **Exportar**: se descarga un archivo de Excel (CSV) con las llaves que coinciden con los filtros que tengas puestos.
 
+## Importar llaves desde Excel
+
+Para dar de alta muchas llaves de una vez (o corregir las que ya tienes) en lugar de capturarlas una por una. Necesitas que tu rol pueda **Importar** en el Catálogo de llaves; si no ves el botón **Importar**, pide ese permiso a tu administrador. Antes, ten listos en **Estructura → Zonas y edificios** los edificios, pisos, cuartos y secciones que abren tus llaves: al importar no se crean.
+
+1. Entra a **Padrones → Catálogo de llaves** y toca **Importar** (junto al buscador).
+2. Toca **Descargar plantilla**. Se descarga un libro de Excel con dos hojas: **Catálogo de llaves** (encabezados y una fila de ejemplo) e **Instrucciones** (qué va en cada columna, los valores que acepta y tus sedes).
+3. Borra la fila de ejemplo y escribe una fila por llave. Solo **Sede**, **Nombre de la llave** y **Descripción de accesos** son obligatorias.
+4. En **Lugares que abre** escribe lo que abre según el alcance, separando varios con «;» y los niveles con «>»:
+   - **Edificio / Zona completa:** `Torre A; Torre B`
+   - **Piso:** `Torre A > Piso 1; Torre A > Piso 2`
+   - **Área específica / Cuarto:** `Torre A > Piso 1 > 101; Torre A > Piso 1 > 102` (si el «101» solo existe una vez en la sede, basta `101`)
+   - **Sección:** `Vista al mar; Villas`
+   - **Global** y **Otra:** déjala vacía (en «Otra» escribe el lugar en **Especificar espacio**).
+5. En **Horarios de apertura** escribe cada horario como `Matutino 07:00-15:00`, varios separados por «;». Vacío = 24 horas.
+6. Sube el archivo en **Sube tu archivo** y toca **Revisar archivo**.
+7. Revisa la vista previa: cada fila sale **Nueva**, **Ya existe** o **Con error** (la celda que falló dice por qué, por ejemplo «No existe «Torre Z > Piso 9» en Zonas y edificios de la sede…»).
+8. Si hay llaves que **Ya existen** (misma sede y mismo nombre), elige **Dejarlos como están** o **Actualizar sus datos con los del archivo**, y toca **Guardar**.
+
+**Qué debes ver:** «Listo: 25 nuevos.» y el botón **Ir a Catálogo de llaves**. Las llaves nuevas quedan **ACTIVAS** y puedes imprimir sus etiquetas como siempre.
+
+- Al actualizar, una celda vacía **no borra** el dato que ya tiene la llave. Para quitarle los horarios, escribe `24 horas`.
+- Una llave **prestada** (EN USO) o **de baja** se puede actualizar como en **Editar**: importar nunca la presta, la da de baja ni la reactiva.
+- Si cambias el alcance de una llave que ya existe, escribe también los lugares nuevos que abre.
+- La lista completa de columnas está en [Importar desde Excel](importar-desde-excel.md).
+
 ## Lo que ve el agente de caseta
 
 El agente solo consulta las llaves de su sede: ve el QR y la dirección, pero no registra, imprime ni asigna etiquetas.
@@ -189,6 +214,9 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 | Falta la firma de Seguridad: firma en el recuadro o elige «Firma física». | Elegiste firma digital y no firmaste. | Firma o cambia a firma física. |
 | Marca al menos una llave para imprimir sus etiquetas. | Tocaste **Imprimir Etiquetas** sin marcar llaves. | Marca las casillas. |
 | No veo **Nueva Llave**. | Tu rol solo consulta. | Pide el permiso a tu administrador. |
+| Al importar: «… está en varios lugares de la sede …: escribe la ruta completa con «>»…» | Ese cuarto o piso se llama igual en dos edificios. | Escribe la ruta completa, por ejemplo `Torre A > Piso 1 > 101`. |
+| Al importar: «No existe «…» en Zonas y edificios de la sede …» | El lugar está mal escrito o no existe. | Escríbelo como en Zonas y edificios o dalo de alta ahí primero. |
+| Al importar: «No se entiende el horario «…»» | El horario no tiene el formato. | Escríbelo como `Matutino 07:00-15:00`. |
 
 ## Preguntas frecuentes
 
@@ -208,3 +236,4 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 - [Vouchers de reposición](vouchers.md)
 - [Zonas y edificios](zonas-y-areas.md)
 - [Etiquetas QR](etiquetas-qr.md)
+- [Importar desde Excel](importar-desde-excel.md)

@@ -49,7 +49,7 @@
 
     @unless ($puedeCrear)
         <div class="alert alert-warning small" role="status"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-            Tu rol no puede dar de alta {{ $estructura ? 'sedes ni zonas' : mb_strtolower($importador->titulo()) }}: las filas nuevas saldrán con error.
+            Tu rol no puede dar de alta {{ $estructura ? 'sedes ni zonas' : ($importador->tipo() === 'llaves' ? 'llaves' : mb_strtolower($importador->titulo())) }}: las filas nuevas saldrán con error.
             @if ($puedeEditar) Sí puedes actualizar los que ya existen. @endif
         </div>
     @endunless
@@ -67,7 +67,7 @@
                         @endcan
                     </div>
                 @else
-                    <p class="small text-muted">Ábrela en Excel, borra la fila de ejemplo y copia tus datos debajo de los encabezados (una fila por {{ $importador->registro() }}). Las columnas con <strong>*</strong> son obligatorias; las demás las puedes dejar vacías y completarlas después.</p>
+                    <p class="small text-muted">Ábrela en Excel, borra la fila de ejemplo y copia tus datos debajo de los encabezados (una fila por {{ $importador->registro() }}). Las columnas con <strong>*</strong> son obligatorias; las demás las puedes dejar vacías y completarlas después.@if ($importador->plantillaXlsx()) La hoja <strong>Instrucciones</strong> dice qué va en cada columna y qué valores acepta.@endif</p>
                     <a href="{{ route('importaciones.plantilla', $importador->tipo()) }}" class="btn-importar-descarga"><i class="bi bi-download" aria-hidden="true"></i> Descargar plantilla</a>
                 @endif
                 <p class="small text-muted mt-3 mb-2">Con lo que reconocemos si ya existe: <strong>{{ $importador->nombreClave() }}</strong>.</p>
