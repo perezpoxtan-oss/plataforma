@@ -454,6 +454,9 @@ Route::middleware('auth')->group(function () {
     // C-16: selector «¿A quién se le entrega?» (personas y empresas externas)
     Route::get('/receptores/buscar', [ReceptorController::class, 'buscar'])->middleware('throttle:receptores.buscar')->name('receptores.buscar');
     Route::post('/prestamo-llaves', [PrestamoLlaveController::class, 'store'])->name('prestamo_llaves.store');
+    // 4 dic 2026: «Prestar llave» en tres pasos (la llave por nombre, ID externo o lo que abre; un solo buscador de quién la recibe)
+    Route::get('/prestamo-llaves/buscar-llave', [PrestamoLlaveController::class, 'buscarLlave'])->middleware('throttle:prestamo_llaves.buscar-llave')->name('prestamo_llaves.buscar-llave');
+    Route::get('/prestamo-llaves/receptores', [PrestamoLlaveController::class, 'receptores'])->middleware('throttle:prestamo_llaves.receptores')->name('prestamo_llaves.receptores');
     Route::get('/prestamo-llaves/revisar', [PrestamoLlaveController::class, 'revisar'])->name('prestamo_llaves.revisar');
     Route::get('/prestamo-llaves/exportar', [PrestamoLlaveController::class, 'exportar'])->name('prestamo_llaves.exportar');
     Route::get('/prestamo-llaves/llaves/{llave}/historial', [PrestamoLlaveController::class, 'historial'])->whereNumber('llave')->name('prestamo_llaves.historial');

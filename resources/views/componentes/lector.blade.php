@@ -20,6 +20,9 @@
       duplicado   solo en modo capturar (Ronda 6, GV-03): dirección del aviso en vivo «ya la tiene X»
                   (route('identificacion.etiqueta-duplicado', tipo)); el aviso sale debajo del lector
       placeholder texto de ayuda dentro del campo (opcional; si no, el de cada modo)
+      url         dirección propia de búsqueda (por omisión el lector universal); responde igual: {resultados: [...]}
+      listaPropia true: la pantalla dibuja los resultados (evento «lector:resultados»; detail = {texto, lista, automatica})
+      detalle     en modo buscar, segundo renglón del registro ya elegido (lo elegido se muestra en dos renglones)
       camara      true: en modo capturar también se ofrece la cámara (la pantalla decide qué hacer con lo leído,
                   p. ej. «Dar salida» de la Bitácora de accesos)
 --}}
@@ -28,7 +31,8 @@
     $capturar = $modo === 'capturar';
 @endphp
 <div class="lector" data-lector data-modo="{{ $modo }}" data-tipos="{{ $tipos ?? '' }}" @if ($capturar && ! empty($camara)) data-lector-con-camara @endif
-     data-url="{{ route('lector.resolver') }}" data-jsqr="{{ asset('vendor/jsqr/jsQR.js') }}">
+     @if (! empty($listaPropia)) data-lector-lista-propia data-lector-dos-renglones @elseif (isset($detalle)) data-lector-dos-renglones @endif
+     data-url="{{ $url ?? route('lector.resolver') }}" data-jsqr="{{ asset('vendor/jsqr/jsQR.js') }}">
     @isset($etiqueta)
         <label class="campo-etiqueta" for="{{ $id }}">{{ $etiqueta }}</label>
     @endisset
@@ -46,7 +50,7 @@
         <input type="hidden" name="{{ $nombre ?? '' }}" value="{{ $valor ?? '' }}" data-lector-id @if ($requerido ?? false) data-requerido @endif>
         <div class="lector-elegido" data-lector-elegido @if (empty($elegido)) hidden @endif>
             <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-            <span data-lector-titulo>{{ $elegido ?? '' }}</span>
+            <span data-lector-titulo>@if (isset($detalle) && filled($elegido ?? null))<strong>{{ $elegido }}</strong><small>{{ $detalle }}</small>@else{{ $elegido ?? '' }}@endif</span>
             <button type="button" class="lector-cambiar" data-lector-limpiar>Cambiar</button>
         </div>
         <div class="lector-opciones" data-lector-opciones hidden></div>

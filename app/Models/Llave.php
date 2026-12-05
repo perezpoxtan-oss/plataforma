@@ -8,6 +8,7 @@ use App\Models\Concerns\TieneEstadoActivo;
 use App\Models\Concerns\TieneIdentificador;
 use App\Support\HoraLocal;
 use App\Support\Lector\Identificable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -30,7 +31,10 @@ use Illuminate\Support\Carbon;
  */
 class Llave extends Model implements Identificable
 {
-    use PerteneceAEmpresa, RegistraAutor, TieneEstadoActivo, TieneIdentificador;
+    use PerteneceAEmpresa, RegistraAutor, TieneEstadoActivo;
+    use TieneIdentificador {
+        scopeCoincideConLectura as coincideConLecturaBase;
+    }
 
     /** Se encuentra también tecleando o escaneando su nomenclatura. */
     protected string $columnaLegible = 'nomenclatura';
@@ -216,6 +220,43 @@ class Llave extends Model implements Identificable
     public function enUso(): bool
     {
         return (bool) ($this->attributes['en_uso'] ?? false);
+    }
+
+    /**
+     * Tipo sin la explicación entre paréntesis: «Electrónica», «Metálica
+     * tradicional»… (la línea pequeña de «Prestar llave»).
+     */
+    public function tipoCorto(): string
+    {
+        return trim(explode(' (', $this->etiquetaTipo())[0]);
+    }
+
+    /**
+     * Segundo renglón de la llave en «Prestar llave»: tipo, ID externo y lo
+     * que abre. «Electrónica · ID externo VC-000187 · Habitaciones con vista al mar».
+     */
+    public function lineaPrestamo(): string
+    {
+        return implode(' · ', array_filter([
+            $this->tipoCorto(),
+            filled($this->id_externo) ? 'ID externo '.$this->id_externo : null,
+            filled($this->descripcion) ? $this->descripcion : null,
+        ]));
+    }
+
+    /**
+     * Además del QR, la etiqueta NFC y la nomenclatura, el ID externo de la
+     * plataforma que la programa (VingCard, Salto…): escanear o teclear
+     * «VC-000187» la encuentra en cualquier lector (4 dic 2026).
+     */
+    public function scopeCoincideConLectura(Builder $consulta, ?string $codigo, array $candidatos): void
+    {
+        $consulta->where(function (Builder $q) use ($codigo, $candidatos) {
+            $q->where(fn (Builder $base) => $this->coincideConLecturaBase($base, $codigo, $candidatos));
+            if ($candidatos !== []) {
+                $q->orWhereIn($this->qualifyColumn('id_externo'), $candidatos);
+            }
+        });
     }
 
     public static function tipoLector(): string
