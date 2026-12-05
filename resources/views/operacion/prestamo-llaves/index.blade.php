@@ -135,6 +135,12 @@
                         <h2 class="prestamo-usada-por">Usada por: {{ $nombre }}</h2>
                         <div class="prestamo-detalle">
                             <div><strong>Garantía:</strong> {{ $p->textoGarantia() }}</div>
+                            @if ($p->excepcion_motivo)
+                                <div class="prestamo-excepcion"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Prestada por excepción: {{ $p->excepcion_motivo }}</div>
+                            @endif
+                            @if ($p->nota_departamento)
+                                <div class="nota-departamento-prestamo"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Nota: {{ $p->nota_departamento }}</div>
+                            @endif
                             <div><strong>Salió:</strong> @fecha($p->prestado_en) <span class="text-muted">({{ $p->entrego?->name ?? '—' }})</span></div>
                             @if ($p->anulado)
                                 <div><strong>Anulado:</strong> @fecha($p->anulado_en) <span class="text-muted">({{ $p->anulo?->name ?? '—' }})</span></div>
@@ -161,74 +167,87 @@
             @endforelse
         </div>
 
-        {{-- ===== Prestar Llave (Guardar y capturar siguiente) ===== --}}
+        {{-- ===== Prestar Llave (Dar salida y capturar la siguiente) =====
+             4 dic 2026: lo esencial a la vista (llave, a quién, garantía, Dar salida); sede (si es una sola)
+             y folio de la identificación en «Más datos». Mismos campos que antes. --}}
         @if ($puede['prestar'])
+            @php
+                $unaSede = $sedesPrestar->count() === 1;
+                $abrirMas = filled(old('folio_garantia'));
+            @endphp
             <dialog id="dialogoPrestarLlave" class="dialogo dialogo-prestar" aria-labelledby="titulo-prestar-llave" @if ($trasError || $llavePrestar) data-abrir-al-cargar @endif>
                 <div class="dialogo-cabecera">
-                    <h2 id="titulo-prestar-llave"><i class="bi bi-key-fill me-2 text-warning" aria-hidden="true"></i>Prestar Llave <span class="badge-escaner"><i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Escáner Listo</span></h2>
+                    <h2 id="titulo-prestar-llave"><i class="bi bi-key-fill me-2 text-warning" aria-hidden="true"></i>Prestar Llave <span class="badge-escaner" title="Escáner Listo"><i class="bi bi-upc-scan" aria-hidden="true"></i><span class="texto-escaner">Escáner Listo</span></span></h2>
                     <button type="button" class="btn-cerrar" data-cerrar-dialogo aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
                 <div class="dialogo-cuerpo">
-                    <div class="alert alert-success aviso mb-3" role="status" data-errores-prestamo-ok hidden></div>
-                    <div class="alert alert-danger aviso mb-3" role="alert" data-errores-prestamo hidden></div>
-                    <p class="contador-sesion" data-contador-prestamos hidden><i class="bi bi-stack me-1" aria-hidden="true"></i><span data-numero-prestamos>0</span> préstamo(s) registrados en esta sesión — el cuadro sigue abierto, captura al siguiente.</p>
-
-                    <form action="{{ route('prestamo_llaves.store') }}" method="POST" autocomplete="off" data-form-prestamo
-                          data-llaves-fuera="{{ json_encode($llavesFuera) }}">
+                    <form action="{{ route('prestamo_llaves.store') }}" method="POST" autocomplete="off" data-form-prestamo class="form-prestar"
+                          data-llaves-fuera="{{ json_encode($llavesFuera) }}" data-url-revisar="{{ route('prestamo_llaves.revisar') }}">
                         @csrf
                         <input type="hidden" name="_dialogo" value="prestar">
 
-                        <label class="campo-etiqueta" for="prestamo_sede">Sede</label>
-                        <select id="prestamo_sede" name="sede_id" class="campo" required data-sede-prestamo>
-                            @if ($sedesPrestar->count() > 1)
-                                <option value="">-- Seleccionar --</option>
-                            @endif
-                            @foreach ($sedesPrestar as $s)
-                                <option value="{{ $s->id }}" @selected((string) old('sede_id', $llavePrestar?->sede_id ?? $sedeSugerida) === (string) $s->id) @if ($sedeSugerida === $s->id) data-por-defecto @endif>{{ $s->nombre }}</option>
-                            @endforeach
-                        </select>
+                        <div class="alert alert-success aviso aviso-prestar" role="status" data-errores-prestamo-ok hidden></div>
+                        <div class="alert alert-danger aviso aviso-prestar" role="alert" data-errores-prestamo hidden></div>
+                        <p class="contador-sesion" data-contador-prestamos hidden><i class="bi bi-stack me-1" aria-hidden="true"></i>Llevas <span data-numero-prestamos>0</span> en esta sesión. Captura la siguiente.</p>
 
-                        <div class="lector-llave-prestamo">
-                            @include('componentes.lector', ['id' => 'prestamo_llave', 'etiqueta' => 'Llave a Prestar (Buscar, QR o NFC)',
+                        @unless ($unaSede)
+                            <label class="campo-etiqueta" for="prestamo_sede">Sede</label>
+                            @include('operacion.prestamo-llaves._sede-prestar')
+                        @endunless
+
+                        <div class="lector-llave-prestamo paso-prestar">
+                            @include('componentes.lector', ['id' => 'prestamo_llave', 'etiqueta' => 'Llave',
                                 'tipos' => 'llave', 'nombre' => 'llave_id', 'requerido' => true,
                                 'valor' => $llavePrestar?->id, 'elegido' => $llavePrestar?->nomenclatura,
-                                'ayuda' => 'Escanea el QR del llavero, acerca su etiqueta NFC o escribe su nombre (por ejemplo HDC-101).'])
+                                'ayuda' => 'Escanea su QR o etiqueta NFC, o escribe su nombre (HDC-101).'])
                         </div>
 
                         {{-- C-16: también a una persona del padrón (técnico de un proveedor, contratista) o a una empresa externa --}}
-                        @include('componentes.receptor', ['id' => 'prestamo_colaborador', 'prefijo' => 'receptor', 'etiqueta' => 'Solicitante (¿a quién se le presta?)',
-                            'requerido' => true, 'ayuda' => 'Escanea su gafete o escribe su número de nómina o su nombre.'])
-
-                        <hr class="separador-prestamo">
-
-                        <div class="campo-grupo campo-grupo-garantia">
-                            <div class="flex-fill">
-                                <label class="campo-etiqueta etiqueta-garantia" for="prestamo_garantia"><i class="bi bi-person-vcard me-1" aria-hidden="true"></i>ID Dejada en Garantía</label>
-                                <select id="prestamo_garantia" name="tipo_garantia" class="campo" required>
-                                    @foreach (\App\Models\PrestamoLlave::GARANTIAS_OPCIONES as $clave => $texto)
-                                        @continue(($garantiaObligatoria ?? false) && $clave === 'ninguna')
-                                        <option value="{{ $clave }}" @selected(old('tipo_garantia', 'gafete_interno') === $clave) @if ($clave === 'gafete_interno') data-por-defecto @endif>{{ $texto }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="flex-fill">
-                                <label class="campo-etiqueta" for="prestamo_folio">Folio / Detalles ID (Opcional)</label>
-                                <input type="text" id="prestamo_folio" name="folio_garantia" class="campo" maxlength="80" placeholder="Ej. Depto Ama de Llaves" value="{{ old('folio_garantia') }}" data-folio-garantia>
-                                <p class="campo-ayuda mt-0" data-ayuda-folio-gafete>Con «Credencial de empleado» se llena solo con el número de la credencial que escaneaste.</p>
-                            </div>
+                        <div class="paso-prestar receptor-prestar">
+                            @include('componentes.receptor', ['id' => 'prestamo_colaborador', 'prefijo' => 'receptor', 'etiqueta' => '¿A quién se la entregas?',
+                                'requerido' => true, 'ayuda' => 'Escanea su gafete o escribe su nómina o su nombre.'])
                         </div>
 
-                        {{-- C-17 (DD-09): la llave no cumple sus reglas → aviso y motivo; queda en el préstamo y en la auditoría --}}
+                        {{-- Otro departamento o puesto: se presta sin motivo y queda la nota (la llena plataforma.js con lo que responde «revisar») --}}
+                        <p class="aviso-nota-departamento" data-nota-departamento role="status" hidden>
+                            <i class="bi bi-info-circle-fill" aria-hidden="true"></i><span data-nota-departamento-texto></span>
+                        </p>
+
+                        {{-- C-17 (DD-09): vencida, fuera de horario o con responsable permanente → motivo; queda en el préstamo y en la auditoría --}}
                         <div class="aviso-excepcion-llave" data-excepcion-llave role="alert" hidden>
                             <p class="mb-2"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i><span data-excepcion-texto></span></p>
-                            <label class="campo-etiqueta" for="prestamo_excepcion">Prestar de todos modos: motivo</label>
+                            <label class="campo-etiqueta" for="prestamo_excepcion">Aprobar por excepción · motivo</label>
                             <textarea id="prestamo_excepcion" name="excepcion_motivo" class="campo" rows="2" maxlength="250" disabled
-                                      placeholder="Ej: lo autorizó el gerente de turno por teléfono"></textarea>
+                                      placeholder="Ej: lo autorizó el gerente de turno"></textarea>
                         </div>
 
-                        <div class="dialogo-acciones">
+                        <div class="paso-prestar garantia-prestar">
+                            <label class="campo-etiqueta etiqueta-garantia" for="prestamo_garantia"><i class="bi bi-person-vcard me-1" aria-hidden="true"></i>ID Dejada en Garantía</label>
+                            <select id="prestamo_garantia" name="tipo_garantia" class="campo" required>
+                                @foreach (\App\Models\PrestamoLlave::GARANTIAS_OPCIONES as $clave => $texto)
+                                    @continue(($garantiaObligatoria ?? false) && $clave === 'ninguna')
+                                    <option value="{{ $clave }}" @selected(old('tipo_garantia', 'gafete_interno') === $clave) @if ($clave === 'gafete_interno') data-por-defecto @endif>{{ $texto }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Criterio 7: lo que casi no se cambia queda plegado (sede única y folio de la identificación) --}}
+                        <details class="mas-datos-prestar" data-mas-datos-prestar @if ($abrirMas) open @endif>
+                            <summary><i class="bi bi-sliders me-1" aria-hidden="true"></i>Más datos <span class="resumen-mas-datos" data-resumen-mas-datos>@if ($unaSede){{ $sedesPrestar->first()->nombre }} · @endif folio de la identificación</span></summary>
+                            <div class="mas-datos-cuerpo">
+                                @if ($unaSede)
+                                    <label class="campo-etiqueta" for="prestamo_sede">Sede</label>
+                                    @include('operacion.prestamo-llaves._sede-prestar')
+                                @endif
+                                <label class="campo-etiqueta" for="prestamo_folio">Folio / Detalles ID (Opcional)</label>
+                                <input type="text" id="prestamo_folio" name="folio_garantia" class="campo" maxlength="80" placeholder="Ej. INE 1234" value="{{ old('folio_garantia') }}" data-folio-garantia>
+                                <p class="campo-ayuda mt-0" data-ayuda-folio-gafete>Con «Credencial de empleado» se llena solo con el número de la credencial que escaneaste.</p>
+                            </div>
+                        </details>
+
+                        <div class="dialogo-acciones acciones-prestar">
                             <button type="button" class="btn-cancelar btn-cerrar-prestamo" data-cerrar-dialogo>Cerrar</button>
-                            <button type="submit" class="btn-registrar-prestamo" data-texto-original="Guardar y capturar siguiente"><i class="bi bi-key me-2" aria-hidden="true"></i><span>Guardar y capturar siguiente</span></button>
+                            <button type="submit" class="btn-registrar-prestamo" data-texto-original="Dar salida"><i class="bi bi-key me-2" aria-hidden="true"></i><span>Dar salida</span></button>
                         </div>
                     </form>
                 </div>

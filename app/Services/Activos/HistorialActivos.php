@@ -145,7 +145,8 @@ class HistorialActivos
         // Préstamo de llaves: prestar, recibir, «No regresó» y anular
         PrestamoLlave::created(function (PrestamoLlave $p) use ($h) {
             $h()->registrar((int) $p->empresa_id, 'llave', (int) $p->llave_id, 'salida', ['sede_id' => $p->sede_id, 'origen_tipo' => 'prestamo_llave',
-                'origen_id' => $p->id, 'receptor' => self::receptor($p), 'detalle' => 'Garantía: '.(PrestamoLlave::GARANTIAS[$p->tipo_garantia] ?? $p->tipo_garantia)]);
+                'origen_id' => $p->id, 'receptor' => self::receptor($p), 'detalle' => mb_substr('Garantía: '.(PrestamoLlave::GARANTIAS[$p->tipo_garantia] ?? $p->tipo_garantia)
+                    .($p->nota_departamento ? ' · Nota: '.$p->nota_departamento : ''), 0, 250)]);
         });
         PrestamoLlave::updated(function (PrestamoLlave $p) use ($h) {
             $base = ['sede_id' => $p->sede_id, 'origen_tipo' => 'prestamo_llave', 'origen_id' => $p->id, 'receptor' => self::receptor($p)];

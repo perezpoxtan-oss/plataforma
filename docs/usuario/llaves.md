@@ -55,7 +55,7 @@ El alta pide solo lo indispensable; lo demás está plegado en **Más datos** y 
    - **Sección (grupo de habitaciones):** marca las secciones.
    - **Otra:** escribe el lugar en **Especificar Espacio** (por ejemplo «Cuarto de máquinas»).
 6. Si los necesitas, abre **Más datos** (todo es opcional):
-   - **Departamento** y **Puesto Objetivo** (el puesto se acota según el departamento).
+   - **Departamento** y **Puesto Objetivo** (el puesto se acota según el departamento). Si después se la lleva alguien de otro departamento o puesto, la caseta **sí puede prestarla**: solo queda una nota en el préstamo (ver [Préstamo de llaves](prestamo-llaves.md)).
    - **Responsable Permanente:** solo en casos excepcionales. Escanea el gafete del colaborador o escribe su número de empleado.
    - En llaves electrónicas, biométricas o de clave: **ID Externo** y **Plataforma que lo generó** (VingCard, Salto…).
    - **Fecha de Caducidad**, **Costo de Reposición** (con la casilla de costo variable si el monto cambia en cada baja) y **Etiqueta NFC / RFID** (acerca la tarjeta o el llavero al lector).

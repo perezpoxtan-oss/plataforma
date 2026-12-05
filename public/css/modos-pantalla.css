@@ -1501,3 +1501,10 @@ html.modo-noche .caja-llamada { background: rgba(251, 146, 60, 0.12); border-col
 html.modo-noche .caja-llamada .btn-decision { background: transparent; border-color: rgba(251, 146, 60, 0.6); color: #fed7aa; }
 html.modo-noche .ticket-departamento { background: var(--superficie); }
 html.modo-sol .ticket-departamento { border: 1px solid #000; border-left-width: 6px; }
+
+/* Préstamo de llaves: nota de otro departamento (4 dic 2026) */
+html.modo-noche .aviso-nota-departamento { background: rgba(245,158,11,0.12); color: #fde68a; border-color: #b45309; }
+html.modo-noche .aviso-nota-departamento .bi { color: #fbbf24; }
+html.modo-noche .nota-departamento-prestamo { background: rgba(245,158,11,0.12); color: #fde68a; border-color: #b45309; }
+html.modo-sol .aviso-nota-departamento, html.modo-sol .nota-departamento-prestamo { background: #fff; color: #000; border: 2px solid #000; }
+

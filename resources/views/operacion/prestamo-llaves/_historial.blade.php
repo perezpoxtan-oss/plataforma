@@ -28,6 +28,12 @@
                             <div class="fw-bold"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>@fecha($h->prestado_en)</div>
                             <div class="text-secondary"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Entregó: {{ $h->entrego?->name ?? '—' }}</div>
                             <div class="mt-1"><span class="id-box-mini">ID Garantía: {{ $h->textoGarantia() }}</span></div>
+                            @if ($h->excepcion_motivo)
+                                <div class="prestamo-excepcion">Prestada por excepción: {{ $h->excepcion_motivo }}</div>
+                            @endif
+                            @if ($h->nota_departamento)
+                                <div class="nota-departamento-prestamo">Nota: {{ $h->nota_departamento }}</div>
+                            @endif
                         </div>
                         <div class="linea-tiempo-devolucion">
                             <span class="linea-tiempo-rotulo">Devolución (Entrada)</span>

@@ -52,7 +52,7 @@ class PrestamoLlave extends Model
 
     protected $attributes = ['estado' => self::EN_USO, 'anulado' => false];
 
-    protected $fillable = ['empresa_id', 'sede_id', 'llave_id', 'colaborador_id', 'receptor_tipo', 'receptor_id', 'tipo_garantia', 'folio_garantia', 'excepcion_motivo'];
+    protected $fillable = ['empresa_id', 'sede_id', 'llave_id', 'colaborador_id', 'receptor_tipo', 'receptor_id', 'tipo_garantia', 'folio_garantia', 'excepcion_motivo', 'nota_departamento'];
 
     protected function casts(): array
     {
