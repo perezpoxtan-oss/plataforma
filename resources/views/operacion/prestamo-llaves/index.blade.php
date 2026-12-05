@@ -226,7 +226,8 @@
                                     'tipos' => 'colaborador,persona,proveedor', 'nombre' => '',
                                     'url' => route('prestamo_llaves.receptores'), 'listaPropia' => true,
                                     'valor' => $receptor['id'] ?? null, 'elegido' => $receptor['titulo'] ?? null, 'detalle' => $receptor['insignia'] ?? null,
-                                    'placeholder' => $residencial ? 'Nombre, gafete o empresa' : 'Nombre, núm. de empleado, gafete o empresa'])
+                                    'placeholder' => $residencial ? 'Residente o personal: nombre, gafete o empresa' : 'Nombre, núm. de empleado, gafete o empresa',
+                                    'ayuda' => $residencial ? 'Escanea su gafete o escribe su nombre: residente o personal.' : null])
                                 {{-- Otro departamento o puesto: se presta sin motivo y queda la nota (la llena plataforma.js con lo que responde «revisar») --}}
                                 <p class="aviso-nota-departamento" data-nota-departamento role="status" hidden>
                                     <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span data-nota-departamento-texto></span>
