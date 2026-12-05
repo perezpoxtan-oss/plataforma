@@ -1593,58 +1593,126 @@ html.modo-sol .aviso-pendiente .icono, html.modo-sol .aviso-pendiente .boton { c
 .prestamo-usada-por { font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--texto); }
 .prestamo-detalle { font-size: 0.82rem; background: #f8fafc; padding: 0.6rem; border-radius: 8px; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
 
-/* Diálogo Prestar Llave (4 dic 2026: lo esencial a la vista, lo demás en «Más datos»; a pantalla completa en el celular) */
-.dialogo-prestar { max-width: 560px; }
-.dialogo-prestar .dialogo-cabecera { padding: 1rem 1.25rem; }
-.dialogo-prestar .dialogo-cuerpo { padding: 1rem 1.25rem 0; max-height: min(80vh, 760px); }
-.badge-escaner { display: inline-flex; align-items: center; gap: 0.3rem; background: #0d6efd; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; margin-left: 0.5rem; vertical-align: middle; }
-.lector-llave-prestamo .campo-etiqueta { color: #dc3545; }
-.etiqueta-garantia { color: #0d6efd; }
-.separador-prestamo { margin: 0.5rem 0 1rem; border-color: var(--borde); opacity: 1; }
-.contador-sesion { font-size: 0.85rem; color: var(--texto-suave); margin-bottom: 0.6rem; }
-.aviso-prestar { padding: 0.6rem 0.8rem; font-size: 0.9rem; margin-bottom: 0.75rem; }
-.form-prestar .campo { margin-bottom: 0.75rem; padding-top: 0.7rem; padding-bottom: 0.7rem; }
-.form-prestar .campo-ayuda { margin-top: -0.45rem; margin-bottom: 0.6rem; font-size: 0.8rem; }
-.form-prestar .lector .campo { margin-bottom: 0.4rem; }
-.form-prestar .lector .campo-ayuda, .form-prestar .lector .lector-estado { margin-top: 0; }
-/* Ya elegida la llave o la persona: solo se ve el renglón verde con «Cambiar» */
+/* Diálogo «Prestar llave» en tres pasos (4 dic 2026): ① Llave → ② ¿Quién la recibe? → ③ ¿Qué deja en garantía?;
+   ~560 px en la computadora, a pantalla completa en el celular con «Dar salida» fijo abajo */
+.dialogo-prestar { max-width: 560px; border-radius: 22px; overflow: hidden; background: #fff; }
+.dialogo-prestar[open] { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem); }
+.dialogo-prestar .form-prestar { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cabecera-prestar { justify-content: flex-start; gap: 0.65rem; padding: 0.95rem 1.25rem; flex: none; }
+.cabecera-prestar h2 { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+.icono-prestar { color: #e0a800; font-size: 1.35rem; }
+.cabecera-prestar .btn-cerrar { margin-left: auto; width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.pildora-sede { position: relative; min-width: 0; }
+.pildora-sede select { appearance: none; -webkit-appearance: none; height: 32px; max-width: 190px; margin: 0; padding: 0 1.9rem 0 0.8rem; border: 1px solid #dce1ea; border-radius: 999px; font: 600 0.82rem var(--fuente); color: #334155; cursor: pointer; text-overflow: ellipsis;
+    background: #f7f8fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 10px 6px; }
+.pildora-sede.unica select { background-image: none; padding-right: 0.8rem; pointer-events: none; cursor: default; }
+.badge-escaner { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; color: #15803d; white-space: nowrap; }
+.punto-escaner { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+.cuerpo-prestar { flex: 1; min-height: 0; max-height: none; overflow-y: auto; padding: 1.1rem 1.35rem; display: flex; flex-direction: column; gap: 1.05rem; }
+.aviso-prestar { padding: 0.6rem 0.8rem; font-size: 0.9rem; margin: 0; }
+
+/* Pasos con su número (①②③ → ✓ verde; ! rojo cuando la llave pide excepción) */
+.paso-prestar { display: flex; gap: 0.85rem; }
+.numero-paso { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--color-primario); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; }
+.paso-hecho .numero-paso { background: #16a34a; }
+.paso-excepcion .numero-paso { background: #dc2626; }
+.paso-pendiente .numero-paso { background: #cbd2de; }
+.paso-pendiente .contenido-paso { opacity: 0.6; }
+.form-prestar.con-pasos .paso-pendiente .chips-garantia,
+.form-prestar.con-pasos .paso-pendiente .folio-prestar { display: none; }
+.contenido-paso { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.contenido-paso > .campo-etiqueta, .contenido-paso .lector > .campo-etiqueta, .garantia-prestar > legend { display: block; float: none; width: auto; margin: 0.25rem 0 0.45rem; padding: 0; font-size: 0.82rem; font-weight: 700; color: var(--texto-suave); text-transform: none; letter-spacing: 0; }
+.form-prestar .campo { margin-bottom: 0; }
+.form-prestar .lector { margin-bottom: 0; }
+.form-prestar .lector-entrada { font-family: var(--fuente); letter-spacing: 0; }
+.form-prestar .lector .campo { min-height: 50px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
+.form-prestar .lector .campo-ayuda { margin: 0.4rem 0 0; font-size: 0.78rem; }
+.form-prestar .lector .lector-estado { margin-top: 0.4rem; }
+.form-prestar .btn-lector { border-radius: 12px; min-height: 50px; }
 .form-prestar .lector:has([data-lector-elegido]:not([hidden])) .lector-fila,
 .form-prestar .lector:has([data-lector-elegido]:not([hidden])) .campo-ayuda { display: none; }
-.form-prestar .lector-elegido { margin-bottom: 0.75rem; }
-/* El lector del colaborador repite la etiqueta del receptor: solo para lectores de pantalla */
-.receptor-prestar [data-receptor-panel="colaborador"] .campo-etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
-.receptor-prestar .receptor-tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; margin: 0 0 0.6rem; }
-.receptor-prestar .receptor-tipo { position: relative; justify-content: center; text-align: center; min-height: 44px; padding: 0.3rem 0.4rem; border-radius: 10px; font-size: 0.82rem; line-height: 1.15; }
-.receptor-prestar .receptor-tipo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.receptor-prestar .receptor-tipo:has(input:focus-visible) { outline: 2px solid var(--primario, #0d6efd); outline-offset: 2px; }
-.receptor-prestar .receptor-tipo:has(input:checked) { font-weight: 800; }
-.aviso-nota-departamento { display: flex; gap: 0.5rem; align-items: flex-start; background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; border-radius: 10px; padding: 0.55rem 0.75rem; margin: 0 0 0.75rem; font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
-.aviso-nota-departamento[hidden] { display: none; }
-.aviso-nota-departamento .bi { color: #d97706; margin-top: 0.1rem; }
-.form-prestar .aviso-excepcion-llave { margin: 0 0 0.75rem; padding: 0.65rem 0.75rem; }
-.form-prestar .aviso-excepcion-llave .campo { margin-bottom: 0; }
-.mas-datos-prestar { border-top: 1px dashed var(--borde); margin-bottom: 0.25rem; }
-.mas-datos-prestar > summary { display: flex; align-items: center; gap: 0.25rem; min-height: 44px; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--texto-suave); list-style: none; }
-.mas-datos-prestar > summary::-webkit-details-marker { display: none; }
-.mas-datos-prestar > summary::after { content: '\25BE'; margin-left: auto; font-size: 0.9rem; }
-.mas-datos-prestar[open] > summary::after { content: '\25B4'; }
-.resumen-mas-datos { font-weight: 500; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.resumen-mas-datos::before { content: '· '; }
-.mas-datos-cuerpo { padding-top: 0.25rem; }
-.campo-grupo-garantia > div { min-width: 0; }
-.acciones-prestar { margin-top: 0.5rem; gap: 0.75rem; }
-.btn-cerrar-prestamo { flex: 0 0 30%; border-radius: 10px; font-weight: 700; min-height: 48px; cursor: pointer; font-family: inherit; }
-.btn-registrar-prestamo { flex: 1; background: #ffc107; color: #0f172a; border: none; border-radius: 10px; font-weight: 800; font-size: 1.05rem; min-height: 48px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* Lo elegido: tarjeta de dos renglones con «Cambiar» */
+.form-prestar .lector-elegido { margin: 0; gap: 0.75rem; padding: 0.7rem 0.9rem; border: 1.5px solid #86efac; background: #f0fdf4; border-radius: 14px; color: #14532d; }
+.form-prestar .lector-elegido > .bi { display: none; }
+.form-prestar [data-lector-titulo] { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.form-prestar .lector-elegido .avatar-receptor { flex: none; }
+/* Un renglón cada uno (el detalle completo queda en el texto, aunque se recorte a la vista) */
+.form-prestar [data-lector-titulo] strong, .form-prestar [data-lector-titulo] small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.form-prestar [data-lector-titulo] strong { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.2px; color: #14532d; }
+.form-prestar [data-lector-titulo] small { font-size: 0.8rem; font-weight: 500; color: #3f6212; }
+.form-prestar .lector-cambiar { color: var(--color-primario); text-decoration: none; font-size: 0.82rem; min-height: 44px; }
+.form-prestar .lector-cambiar:hover { text-decoration: underline; }
+.paso-excepcion .lector-elegido { border-color: #fca5a5; background: #fef2f2; }
+.paso-excepcion [data-lector-titulo] strong { color: #7f1d1d; }
+.paso-excepcion [data-lector-titulo] small { color: #991b1b; }
+.avatar-receptor { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #dcfce7; color: #166534; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; }
+
+/* Resultados: nombre en negritas y una línea pequeña (lo que coincide, resaltado) */
+.form-prestar .lector-opciones { gap: 0; margin-top: 0.5rem; border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+.form-prestar .opcion-prestar { border: 0; border-bottom: 1px solid #eef0f4; border-radius: 0; padding: 0.7rem 0.9rem; gap: 0.15rem; width: 100%; background: var(--fondo-tarjeta, #fff); }
+.form-prestar .opcion-prestar:last-child { border-bottom: 0; }
+.form-prestar .opcion-prestar strong { font-size: 0.95rem; font-weight: 800; }
+.form-prestar .opcion-prestar span { font-size: 0.76rem; color: #475569; }
+.form-prestar .opcion-prestar:disabled { opacity: 0.6; cursor: not-allowed; background: var(--fondo-tarjeta, #fff); }
+.form-prestar .opcion-prestar mark { background: #fef08a; color: inherit; padding: 0 2px; border-radius: 3px; }
+.estado-opcion { font-style: normal; font-weight: 700; }
+.estado-disponible .estado-opcion { color: #15803d; }
+.estado-en_uso .estado-opcion, .estado-no_regreso .estado-opcion { color: #b45309; }
+.estado-baja .estado-opcion { color: #b91c1c; }
+.fila-opcion { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.form-prestar .opcion-prestar .insignia-receptor { font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; background: #eff4ff; color: #1e3a8a; }
+.form-prestar .opcion-prestar .quien-persona { background: #fef3c7; color: #92400e; }
+.form-prestar .opcion-prestar .quien-proveedor { background: #f3e8ff; color: #6b21a8; }
+.opcion-receptor-prestar.restringido { border-left: 3px solid #fca5a5; }
+
+/* Nota de otro departamento (una línea bajo la persona) y caja naranja «Aprobar por excepción» */
+.form-prestar .aviso-nota-departamento { margin: 0.5rem 0 0; border: 0; background: #fef3c7; border-radius: 12px; padding: 0.5rem 0.75rem; font-size: 0.8rem; font-weight: 500; }
+.form-prestar .aviso-excepcion-llave { margin: 0.6rem 0 0; padding: 0.85rem; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 14px; font-weight: 500; }
+.titulo-excepcion { margin: 0 0 0.25rem; font-size: 0.9rem; font-weight: 800; }
+.texto-excepcion { margin: 0 0 0.5rem; font-size: 0.82rem; line-height: 1.45; }
+.aviso-excepcion-llave .campo-etiqueta { font-size: 0.75rem; color: #9a3412; margin-bottom: 0.3rem; text-transform: none; letter-spacing: 0; }
+.aviso-excepcion-llave textarea.campo { border-color: #fdba74; border-radius: 12px; }
+
+/* Garantía: botones de un toque */
+.chips-garantia { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip-garantia { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid #dce1ea; border-radius: 12px; background: var(--fondo-tarjeta, #fff); color: #334155; font-size: 0.86rem; font-weight: 600; cursor: pointer; margin: 0; }
+.chip-garantia input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.chip-garantia:has(input:checked) { border: 2px solid var(--color-primario); background: var(--color-primario-suave); color: var(--color-primario-hover); font-weight: 700; padding: 0 calc(0.9rem - 1px); }
+.chip-garantia:has(input:focus-visible) { outline: 2px solid var(--color-primario); outline-offset: 2px; }
+.chip-garantia.sin-garantia { border-style: dashed; color: var(--texto-suave); }
+.folio-prestar { margin-top: 0.65rem; }
+.folio-prestar > summary { display: none; list-style: none; }
+.folio-prestar > summary::-webkit-details-marker { display: none; }
+.folio-prestar .campo-etiqueta { font-size: 0.8rem; font-weight: 500; color: var(--texto-suave); margin-bottom: 0.3rem; text-transform: none; letter-spacing: 0; }
+.folio-prestar .campo { min-height: 44px; border-radius: 12px; }
+.form-prestar .aviso-nota-departamento .bi { margin-right: 0.15rem; }
+.folio-prestar .ayuda-folio { margin: 0.3rem 0 0; font-size: 0.74rem; color: var(--texto-suave); }
+
+/* Pie: botón principal grande que nombra la llave */
+.pie-prestar { flex: none; padding: 0.9rem 1.35rem 1.1rem; border-top: 1px solid var(--borde); display: flex; flex-direction: column; gap: 0.45rem; background: inherit; }
+.btn-registrar-prestamo { width: 100%; background: #ffc107; color: #1f1300; border: none; border-radius: 14px; font-weight: 800; font-size: 1.05rem; min-height: 56px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; padding: 0 1rem; }
+.btn-registrar-prestamo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-registrar-prestamo.incompleto { background: #fde68a; color: #6b5300; }
 .btn-registrar-prestamo:disabled { opacity: 0.7; cursor: wait; }
+.contador-sesion { margin: 0; text-align: center; font-size: 0.75rem; color: var(--texto-suave); }
 @media (max-width: 575.98px) {
-    /* Celular: a pantalla completa, con «Dar salida» siempre abajo */
-    .dialogo-prestar[open] { display: flex; flex-direction: column; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
-    .dialogo-prestar .dialogo-cabecera { padding: 0.75rem 1rem; }
-    .dialogo-prestar .dialogo-cuerpo { flex: 1; min-height: 0; max-height: none; padding: 0.75rem 1rem 0; }
-    .dialogo-prestar .form-prestar { min-height: 100%; display: flex; flex-direction: column; }
-    .dialogo-prestar .acciones-prestar { margin-top: auto; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
-    .badge-escaner .texto-escaner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .receptor-prestar .receptor-tipo { font-size: 0.78rem; }
+    /* Celular: a pantalla completa, «Dar salida» fijo abajo y toques de al menos 44 px */
+    .dialogo-prestar[open] { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+    .cabecera-prestar { padding: 0.8rem 1rem 0.7rem; gap: 0.55rem; }
+    .cabecera-prestar h2 { font-size: 1.2rem; }
+    .cabecera-prestar .btn-cerrar { width: 44px; height: 44px; }
+    .icono-prestar, .badge-escaner { display: none; }
+    .pildora-sede select { height: 30px; max-width: 150px; font-size: 0.76rem; }
+    .cuerpo-prestar { padding: 1rem; gap: 1rem; }
+    .paso-prestar { gap: 0.7rem; }
+    .numero-paso { width: 26px; height: 26px; }
+    .form-prestar [data-lector-titulo] strong { white-space: normal; overflow-wrap: anywhere; }
+    .form-prestar [data-lector-titulo] small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .form-prestar .lector-elegido { padding: 0.6rem 0.75rem; gap: 0.6rem; }
+    .form-prestar .avatar-receptor { width: 36px; height: 36px; }
+    .folio-prestar > summary { display: flex; align-items: center; min-height: 44px; font-size: 0.82rem; font-weight: 600; color: var(--color-primario); cursor: pointer; }
+    .pie-prestar { padding: 0.75rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); }
 }
 
 /* Historial (línea de tiempo) */
@@ -1717,7 +1785,6 @@ html.modo-sol .aviso-pendiente .icono, html.modo-sol .aviso-pendiente .boton { c
     .fila-equipo { flex-wrap: wrap; }
     .campo-equipo-lote { flex: 1 1 100%; }
     .campo-modalidad-lote { flex: 1; }
-    .dialogo-prestar .dialogo-cabecera h2 { font-size: 1.1rem; }
     .linea-tiempo-devolucion { border-left: none; padding-left: 0; }
 }
 

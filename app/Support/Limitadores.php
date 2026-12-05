@@ -76,6 +76,8 @@ final class Limitadores
         'manual.imagen' => 600,
         'lector.resolver' => 120,
         'prestamo_llaves.recibir-escaneada' => 60,
+        'prestamo_llaves.buscar-llave' => 120,
+        'prestamo_llaves.receptores' => 120,
         'pagos.webhook' => 60,
         'reservas.store' => 60,
         'reservas.disponibilidad' => 240,

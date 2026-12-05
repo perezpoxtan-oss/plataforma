@@ -12,12 +12,14 @@ use App\Models\User;
 use App\Services\Activos\HistorialActivos;
 use App\Services\Lector\Lector;
 use App\Services\PrestamoLlaves\AdministradorPrestamosLlaves;
+use App\Services\PrestamoLlaves\BuscadorPrestamo;
 use App\Support\AjustesCaseta;
 use App\Support\Csv;
 use App\Support\Entrada;
 use App\Support\EstadoActivo;
 use App\Support\HoraLocal;
 use App\Support\Lector\Etiqueta;
+use App\Support\Receptor;
 use App\Support\Tenancy\EmpresaDeTrabajo;
 use App\Support\Tenancy\Tenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,8 +64,13 @@ class PrestamoLlaveController extends Controller
             return view('operacion.prestamo-llaves.index', ['sinEmpresa' => true]);
         }
         $prestar = is_numeric($request->query('prestar')) ? (int) $request->query('prestar') : null;
+        // Tras un error (sin JavaScript) la ventana vuelve con la llave y la persona que se habían elegido
+        $trasError = $request->old('_dialogo') === 'prestar';
+        if ($prestar === null && $trasError && is_numeric($request->old('llave_id'))) {
+            $prestar = (int) $request->old('llave_id');
+        }
 
-        return $this->tenant->conEmpresa($empresaId, function () use ($actor, $empresaId, $prestar) {
+        return $this->tenant->conEmpresa($empresaId, function () use ($actor, $empresaId, $prestar, $trasError) {
             $enUso = $this->consulta($actor, 'prestamo_llaves.ver')->vigentes()
                 ->orderByDesc('prestamos_llaves.prestado_en')->orderByDesc('prestamos_llaves.id')->get();
             // C-14: las que no regresaron siguen a la vista (con «Recibir») mientras la llave no se dé de baja
@@ -105,6 +112,7 @@ class PrestamoLlaveController extends Controller
                 'llavePrestar' => $prestar !== null && $puedePrestar
                     ? Llave::enCaseta()->whereIn('sede_id', $sedesPrestar->pluck('id'))->whereNotIn('id', $enUso->pluck('llave_id'))->find($prestar)
                     : null,
+                'receptorAnterior' => $trasError && $puedePrestar ? $this->receptorAnterior() : null,
                 'puede' => [
                     'prestar' => $puedePrestar && $sedesPrestar->isNotEmpty(),
                     'recibir' => $actor->can('prestamo_llaves.editar'),
@@ -163,6 +171,44 @@ class PrestamoLlaveController extends Controller
         $empresaId = $this->empresaDeTrabajo($request);
 
         return response()->json($this->tenant->conEmpresa($empresaId, fn () => $this->prestamos->revisar($request->user(), $request->query())));
+    }
+
+    /**
+     * «Prestar llave», paso 1 (4 dic 2026): la llave por lo escaneado o por lo
+     * tecleado (nombre, ID externo o lo que abre), en las sedes donde presta.
+     * Responde como el lector universal ({resultados: [...]}) para que el
+     * mismo campo sirva con la cámara, el NFC y el lector USB.
+     */
+    public function buscarLlave(Request $request, BuscadorPrestamo $buscador): JsonResponse
+    {
+        Gate::authorize('prestamo_llaves.crear');
+        $empresaId = $this->empresaDeTrabajo($request);
+        [$entrada, $sede] = $this->busqueda($request);
+
+        return response()->json(['resultados' => $this->tenant->conEmpresa($empresaId, fn () => $buscador->llaves($request->user(), $entrada, $sede))]);
+    }
+
+    /**
+     * «Prestar llave», paso 2: ¿quién la recibe? en un solo buscador
+     * (colaboradores, personas del padrón y empresas externas).
+     */
+    public function receptores(Request $request, BuscadorPrestamo $buscador): JsonResponse
+    {
+        Gate::authorize('prestamo_llaves.crear');
+        $empresaId = $this->empresaDeTrabajo($request);
+        [$entrada, $sede] = $this->busqueda($request);
+
+        return response()->json(['resultados' => $this->tenant->conEmpresa($empresaId, fn () => $buscador->receptores($request->user(), $entrada, $sede))]);
+    }
+
+    /**
+     * @return array{0: string, 1: ?int}
+     */
+    private function busqueda(Request $request): array
+    {
+        $sede = $request->query('sede_id');
+
+        return [Entrada::texto($request->query('entrada')), is_string($sede) && ctype_digit($sede) ? (int) $sede : null];
     }
 
     public function recibir(Request $request, int $prestamo): RedirectResponse
@@ -375,6 +421,22 @@ class PrestamoLlaveController extends Controller
         $propia = $colaboradorId ? Colaborador::whereKey($colaboradorId)->value('sede_id') : null;
 
         return $propia !== null && $sedes->contains('id', (int) $propia) ? (int) $propia : null;
+    }
+
+    /**
+     * Quien recibía la llave antes del error, con su insignia, para volver a mostrarlo.
+     *
+     * @return array{tipo: string, id: int, titulo: string, insignia: string}|null
+     */
+    private function receptorAnterior(): ?array
+    {
+        $anterior = Receptor::anterior();
+        if ($anterior === null) {
+            return null;
+        }
+        $insignia = ['colaborador' => 'Colaborador', 'persona' => 'Externo', 'proveedor' => 'Empresa'][$anterior['tipo']] ?? '';
+
+        return $anterior + ['insignia' => $insignia];
     }
 
     private function enAlcance(User $actor, string $permiso, PrestamoLlave $prestamo): bool

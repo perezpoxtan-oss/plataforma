@@ -103,12 +103,12 @@ class PrestamoLlavesTest extends TestCase
         $this->actingAs($this->admin)->get('/prestamo-llaves')->assertOk()
             ->assertSee('<h1>Préstamo de llaves</h1>', false)->assertSee('Registro operativo, préstamos y devoluciones.')
             ->assertSee('Llaves en Uso (<span data-conteo-en-uso>1</span>)', false)->assertSee('Historial de Entregas')
-            ->assertSee('Excel (Auditoría)')->assertSee('Prestar Llave')->assertSee('Escáner Listo')
+            ->assertSee('Excel (Auditoría)')->assertSee('Prestar Llave')->assertSee('Lector listo')
             ->assertSee('Buscar por colaborador, nómina o llave...')
             ->assertSee('id="prestamo-'.$fuera->id.'"', false)->assertSee('LLAVE FUERA')->assertSee('ID: #'.str_pad((string) $fuera->id, 5, '0', STR_PAD_LEFT))
             ->assertSee('No. Nómina: 1005')->assertSee('Garantía: INE')->assertSee('Recibir Llave a Caseta')
             ->assertSee('id="prestamo-'.$devuelta->id.'"', false)->assertSee('EN CASETA')->assertSee('Usada por: Persona Num1005')->assertSee('Regresó:')
-            ->assertSee('Dar salida')->assertSee('ID Dejada en Garantía')->assertSee('Ninguna (Riesgo)')
+            ->assertSee('Dar salida')->assertSee('¿Qué deja en garantía?')->assertSee('Ninguna (Riesgo)')
             ->assertDontSee('onclick')->assertDontSee('Hotel)');
     }
 
@@ -123,7 +123,10 @@ class PrestamoLlavesTest extends TestCase
         $pagina = $this->actingAs($this->admin)->get('/prestamo-llaves')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-tipos="llave"', $pagina);
-        $this->assertStringContainsString('data-tipos="colaborador"', $pagina);
+        // Un solo buscador para quien la recibe: colaborador, persona del padrón o empresa externa
+        $this->assertStringContainsString('data-tipos="colaborador,persona,proveedor"', $pagina);
+        $this->assertStringContainsString('data-url="'.route('prestamo_llaves.buscar-llave').'"', $pagina);
+        $this->assertStringContainsString('data-url="'.route('prestamo_llaves.receptores').'"', $pagina);
         $this->assertStringContainsString('name="llave_id"', $pagina);
         $this->assertStringContainsString('name="colaborador_id"', $pagina);
         // Nada de escáneres propios como en SEGCAT

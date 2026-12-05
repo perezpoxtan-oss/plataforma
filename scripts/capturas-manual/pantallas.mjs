@@ -929,12 +929,21 @@ const pases = [
 ];
 
 // Prestar Llave: elige la llave y al colaborador como lo haría el lector (escribe y espera a que se elija solo)
-const elegirEnPrestar = async (h, llave, colaborador) => {
+// «Prestar llave» en tres pasos: escribe en el buscador y, si no se eligió sola, toca el renglón que la nombra
+const buscarEnPrestar = async (h, sel, texto) => {
+    const c = h.p.locator(sel).first();
+    await c.click(); await c.pressSequentially(texto, { delay: 20 });
+    await h.p.waitForTimeout(1800);
+};
+const elegirEnPrestar = async (h, llave, receptor, nombre) => {
     await h.dialogo('dialogoPrestarLlave');
-    for (const [sel, texto] of [['#prestamo_llave', llave], ['#prestamo_colaborador_colaborador', colaborador]]) {
-        const c = h.p.locator(sel).first();
-        await c.click(); await c.pressSequentially(texto, { delay: 20 });
-        await h.p.waitForTimeout(1800);
+    for (const [sel, texto, renglon] of [['#prestamo_llave', llave, llave], ['#prestamo_receptor', receptor, nombre || receptor]]) {
+        await buscarEnPrestar(h, sel, texto);
+        const caja = h.p.locator(sel).locator('xpath=ancestor::*[@data-lector][1]');
+        if (!(await caja.locator('[data-lector-elegido]:not([hidden])').count())) {
+            await caja.locator('[data-lector-opciones] button').filter({ hasText: renglon }).first().click();
+            await h.p.waitForTimeout(1500);
+        }
     }
     await h.p.waitForTimeout(800);
 };
@@ -947,10 +956,12 @@ const prestamo = [
     { archivo: 'prestamo-llaves/no-regreso.png', cuenta: 'admin', url: '/prestamo-llaves', recorte: recorteDe('.ficha-card, article, .card, .tarjeta-llave', 'NO REGRES') },
     { archivo: 'prestamo-llaves/prestar.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); }, recorte: D('dialogoPrestarLlave') },
     // Otro departamento: aviso amarillo, se presta sin motivo (Mariana es de Recepción; la llave, de Ama de Llaves)
-    { archivo: 'prestamo-llaves/prestar-otro-departamento.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007'); }, recorte: D('dialogoPrestarLlave') },
-    { archivo: 'prestamo-llaves/prestar-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007'); } },
-    // Llave vencida: pide «Aprobar por excepción · motivo» antes de guardar
-    { archivo: 'prestamo-llaves/prestar-excepcion.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-101', '1007'); }, recorte: D('dialogoPrestarLlave') },
+    { archivo: 'prestamo-llaves/prestar-otro-departamento.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007', 'Mariana'); }, recorte: D('dialogoPrestarLlave') },
+    { archivo: 'prestamo-llaves/prestar-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', antes: async (h) => { await elegirEnPrestar(h, 'HDC-VISTA-MAR', '1007', 'Mariana'); } },
+    // La llave también se busca por su ID externo (lo que coincide, resaltado; la que está en uso no se puede elegir)
+    { archivo: 'prestamo-llaves/prestar-buscar-id-externo.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); await buscarEnPrestar(h, '#prestamo_llave', 'VC-000'); } },
+    // Llave vencida: pide «Aprobar por excepción» con su motivo antes de guardar
+    { archivo: 'prestamo-llaves/prestar-excepcion.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-101', '1007', 'Mariana'); }, recorte: D('dialogoPrestarLlave') },
     { archivo: 'prestamo-llaves/semaforo.png', cuenta: 'agente', url: '/prestamo-llaves' },
     // Recibe una llave escaneándola
     { archivo: 'prestamo-llaves/recibir-escaneando.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 560 },

@@ -169,3 +169,9 @@ La pantalla de Vouchers y la impresión triple viven en su propio módulo.
 ### Dar salida con la tarjeta o el QR del padrón (C-44)
 
 `ConsultaAccesos::buscarEnSitio()` (salida a la vista y «Buscar y Dar Salida») también busca, con `padronesLeidos()`, el colaborador, la persona, la empresa externa o el vehículo cuyo `codigo_qr` (dirección `/e/…`) o `etiqueta_nfc` (cualquiera de sus formas) coincide con lo leído, y devuelve sus accesos en sitio. Solo con una sola palabra: un nombre completo se busca como siempre.
+
+## Búsqueda propia y lista dibujada por la pantalla (4 dic 2026, «Prestar llave» en tres pasos)
+
+- Parámetros nuevos del componente (modo buscar): `url` (otra dirección que responde igual, `{resultados: [...]}`; si ya trae `?`, el lector agrega `&entrada=…`), `listaPropia` (el lector no elige ni pinta: dispara `lector:resultados` con `{texto, lista, automatica}` y la pantalla dibuja la lista dentro de `[data-lector-opciones]`, y elige con `window.Lector.elegir()`) y `detalle` (lo elegido se muestra en dos renglones: `<strong>` y `<small>`; con `listaPropia` siempre). Cámara, NFC, lector USB, pegar, la espera de 350 ms y el «solo cuenta la última respuesta» siguen en el lector.
+- **Llave por ID externo**: `Llave::scopeCoincideConLectura()` agrega `id_externo` (exacto, en mayúsculas) a lo de `TieneIdentificador`, en todos los lectores con `tipos=llave`.
+- Lo usa la ventana «Prestar llave» (ver [prestamo-llaves.md](prestamo-llaves.md)).

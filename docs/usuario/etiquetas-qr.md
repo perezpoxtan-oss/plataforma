@@ -128,7 +128,7 @@ Si escaneas el QR **con la cámara del celular, fuera de la plataforma** (sin ab
 | Escaneas… | Te ofrece |
 |---|---|
 | Una **llave prestada** | **Recibir** (y te dice quién la tiene y qué garantía devolver). |
-| Una **llave en caseta** | **Prestar**: abre «Prestar Llave» con esa llave ya elegida; solo escaneas el gafete. |
+| Una **llave en caseta** | **Prestar**: abre «Prestar llave» con esa llave ya elegida; solo escaneas el gafete o buscas a quien la recibe. |
 | Un **equipo en una responsiva** | **Recibir (OK)**, o **Viene dañado o falta: abrir la responsiva**. |
 | Un **gafete en uso** | Te lleva directo a **Dar salida** en la Bitácora de accesos. |
 | Un **colaborador**, un **vehículo**, una **persona** o una **empresa externa** que **está en sitio** | **Dar salida**: abre la Bitácora de accesos con su tarjeta ya buscada; revisas el gafete y la identificación y confirmas. |

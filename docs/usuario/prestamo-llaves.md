@@ -27,39 +27,52 @@ resumen: Prestar una llave a un colaborador, a una persona externa o a una empre
 
 ## Cómo prestar una llave
 
-La ventana muestra solo lo que necesitas: **la llave**, **a quién se la entregas**, la **identificación en garantía** y el botón **Dar salida**. Lo que casi no se cambia (la sede, si solo tienes una, y el folio de la identificación) está plegado en **Más datos**.
+La ventana **Prestar llave** tiene tres pasos numerados. Cada número se vuelve una **✓ verde** cuando lo completas, y el botón grande de abajo dice qué llave vas a entregar.
 
-1. Toca **Prestar Llave**. El cursor ya está en **Llave**.
-2. **Escanea la llave**: el QR del llavero con la cámara, su etiqueta NFC, el lector USB, o escribe su nombre (por ejemplo `HDC-101`) y elígela. Queda en un renglón verde; si te equivocaste, toca **Cambiar**.
-3. En **¿A quién se la entregas?** deja **Colaborador** y **escanea su gafete**, o escribe su número de nómina o su nombre y elígelo. Si es alguien de fuera, toca **Persona externa** o **Empresa externa** (ver «Cómo prestar a alguien de fuera»). En condominio y fraccionamiento la primera opción se llama **Residente o personal**: ahí se busca igual a un residente o a alguien de la administración.
-4. Revisa la **ID Dejada en Garantía**: Credencial de empleado, INE, Licencia, Pasaporte o **Ninguna (Riesgo)**.
-5. Si quieres anotar el folio de la identificación (o cambiar la sede), abre **Más datos**. Con **Credencial de empleado**, el **Folio** se llena solo con el número de la credencial que escaneaste.
-6. Toca **Dar salida**.
+1. Toca **Prestar Llave**. El cursor ya está en **① Llave**.
+2. **Busca la llave**: escanea el QR del llavero con la cámara, acerca su etiqueta NFC, usa el lector USB, o escribe su **nombre** (`HDC-101`), su **ID externo** (el código de la cerradura electrónica, por ejemplo `VC-000187`) o **lo que abre** («vista al mar»). Si escribes, aparece una lista: toca la llave. Si la escaneas, se elige sola.
+3. La llave queda en una tarjeta verde con su tipo, su ID externo y lo que abre. Si te equivocaste, toca **Cambiar**.
+4. En **② ¿Quién la recibe?** escanea su gafete o escribe su nombre, su número de empleado o el nombre de su empresa. En la lista, cada renglón dice si es **Colaborador**, **Externo** (alguien del [Padrón de personas](personas.md)) o **Empresa** (ver [Empresas externas](proveedores.md)): toca el que corresponde. En condominio y fraccionamiento los residentes salen con la insignia **Residente**.
+5. En **③ ¿Qué deja en garantía?** toca la identificación: **Credencial de empleado**, **INE / IFE**, **Licencia de Conducir**, **Pasaporte** o **Ninguna (Riesgo)**. Ya viene marcada la credencial.
+6. Si quieres, escribe el **Folio de la identificación (opcional)** debajo. Con **Credencial de empleado** se llena solo con el número de la credencial que escaneaste.
+7. Toca **Dar salida a …** (el botón dice el nombre de la llave, por ejemplo **Dar salida a HDC-VISTA-MAR**).
 
 ![Prestar una llave](img/prestamo-llaves/prestar.png)
 
-**Qué debes ver:** el aviso verde «Llave … entregada a …». La ventana **no se cierra**: queda limpia para la siguiente persona y te dice cuántas llevas («Llevas 2 en esta sesión»). Cuando termines, toca **Cerrar**. La llave aparece en **Llaves en Uso**.
+**Qué debes ver:** el aviso verde «Llave … entregada a …». La ventana **no se cierra**: queda limpia para el siguiente préstamo y abajo dice «La ventana sigue abierta para el siguiente préstamo · llevas 2 en esta sesión». Cuando termines, toca la **✕** de arriba. La llave aparece en **Llaves en Uso**.
 
-Si tienes varias sedes, la **Sede** aparece arriba de la llave; al escanear la llave se elige sola la sede de esa llave.
+La **sede** está junto al título, en una píldora (por ejemplo **Hotel Centro**). Si tienes varias sedes, tócala para cambiarla; si eliges una llave de otra de tus sedes, la píldora cambia sola a la sede de esa llave. Si solo tienes una, no hace falta tocarla. A un lado verás **Lector listo**: puedes escanear sin tocar nada más.
 
 Reglas: solo se prestan llaves **activas**, de la **sede elegida**, que **no estén fuera** y que **no estén marcadas «No regresó»**. El colaborador debe estar activo y trabajar en esa sede (un colaborador provisional dado de alta en caseta también puede llevarse una llave).
+
+## Cómo buscar una llave por su ID externo
+
+Las tarjetas y llaves electrónicas traen el código de la plataforma que las programa (VingCard, Salto…). Se anota en el [Catálogo de llaves](llaves.md) como **ID externo**.
+
+1. En **① Llave** escribe el ID externo completo o una parte (por ejemplo `VC-000`).
+2. En la lista, la parte que coincide se ve **resaltada** en amarillo. Cada renglón dice si la llave está **Disponible** o **En uso** (y quién la tiene).
+3. Toca la llave **Disponible**. Las que están **En uso**, marcadas **No regresó** o dadas de baja se ven en gris y no se pueden elegir.
+
+![Buscar la llave por su ID externo](img/prestamo-llaves/prestar-buscar-id-externo.png)
+
+**Qué debes ver:** la llave en la tarjeta verde y el **①** con una **✓**. El ID externo completo también sirve en **Recibir: escanea la llave que te devuelven** y en cualquier lector de la plataforma.
 
 ## Cómo prestar a alguien de fuera
 
 Para el técnico del elevador, un contratista o una empresa que se hace responsable:
 
-1. En **¿A quién se la entregas?** toca **Persona externa** (alguien del [Padrón de personas](personas.md), por ejemplo el personal de un proveedor) o **Empresa externa** (ver [Empresas externas](proveedores.md)).
-2. Escribe al menos dos letras de su nombre y toca su renglón.
-3. Sigue con la garantía y toca **Dar salida**.
+1. En **② ¿Quién la recibe?** escribe al menos dos letras de su nombre o del nombre de su empresa.
+2. Toca su renglón: **Externo** para una persona, **Empresa** para la empresa.
+3. Sigue con la garantía y toca **Dar salida a …**.
 
-**Qué debes ver:** la ficha dice su nombre y su empresa, por ejemplo «Juan Pérez (Elevadores del Sur)». Si no aparece en la lista, regístralo primero en la caseta o en el padrón. Quien tiene el **acceso restringido** aparece en gris y no se puede elegir.
+**Qué debes ver:** la ficha dice su nombre y su empresa, por ejemplo «Juan Pérez (Elevadores del Sur)». Si no aparece en la lista, regístralo primero en la caseta o en el padrón. Quien tiene el **acceso restringido** aparece en gris con «Acceso restringido: no se le puede entregar nada» y no se puede elegir.
 
 ## Si quien se la lleva no es del departamento de la llave
 
 En el [Catálogo de llaves](llaves.md) una llave puede ir dirigida a un **departamento** o a un **puesto** (por ejemplo, «Ama de Llaves»). Si se la lleva alguien de otro departamento, **sí puedes prestarla** sin escribir ningún motivo:
 
-1. Al elegir la llave y a la persona, aparece un aviso amarillo corto, por ejemplo «Mariana López no pertenece al departamento «Ama de Llaves». Puedes entregarla; quedará anotado.».
-2. Toca **Dar salida** como siempre.
+1. Al elegir la llave y a la persona, aparece debajo de la persona un aviso amarillo de una línea, por ejemplo «No pertenece al departamento «Ama de Llaves». Puedes entregarla; quedará anotado.».
+2. Toca **Dar salida a …** como siempre.
 
 ![Aviso de otro departamento](img/prestamo-llaves/prestar-otro-departamento.png)
 
@@ -67,10 +80,10 @@ En el [Catálogo de llaves](llaves.md) una llave puede ir dirigida a un **depart
 
 ## Si la llave no cumple sus reglas
 
-Una llave también puede tener **fecha de caducidad**, **horarios** o un **responsable permanente**. Si al prestarla no se cumple alguna, aparece un aviso amarillo con el recuadro **Aprobar por excepción · motivo**, por ejemplo «La llave HDC-101 no cumple sus reglas: está VENCIDA desde el 10/10/2026».
+Una llave también puede tener **fecha de caducidad**, **horarios** o un **responsable permanente**. Si al prestarla no se cumple alguna, la tarjeta de la llave se pone roja con un **!** y aparece la caja naranja **Aprobar por excepción**, por ejemplo «La llave está VENCIDA desde el 10/10/2026. Si de todos modos la entregas, escribe por qué.».
 
-1. Si de verdad se debe prestar, escribe el motivo (por ejemplo, quién lo autorizó).
-2. Toca **Dar salida**.
+1. Si de verdad se debe prestar, escribe el **Motivo** (por ejemplo, quién lo autorizó).
+2. Toca **Dar salida por excepción**.
 
 ![Llave que pide motivo](img/prestamo-llaves/prestar-excepcion.png)
 
@@ -150,7 +163,7 @@ Al recibir la llave, los avisos se quitan solos. Si tu empresa lo apagó (0 hora
 
 ## En el celular
 
-La pantalla se acomoda al celular: una ficha por renglón y la ventana de préstamo a pantalla completa, con **Dar salida** siempre a la vista abajo.
+La pantalla se acomoda al celular: una ficha por renglón y la ventana de préstamo a pantalla completa, con el botón **Dar salida** siempre a la vista abajo. El folio de la identificación está detrás de **+ Agregar folio de la identificación** (tócalo si lo quieres anotar).
 
 ![Préstamo de llaves en el celular](img/prestamo-llaves/celular.png)
 
@@ -167,20 +180,25 @@ La pantalla se acomoda al celular: una ficha por renglón y la ventana de prést
 | «La llave … es de otra sede. Elige la sede correcta o escanea otra llave.» | La llave no es de la sede elegida. | Cambia la sede o usa otra llave. |
 | «La llave … está dada de baja: no se puede prestar.» | La llave ya no se usa. | Avisa a tu supervisor. |
 | «La llave … está marcada «No regresó»…» | Se marcó que no regresó. | Si ya apareció, recíbela; si no, usa otra. |
-| «La llave … no cumple sus reglas: …» (aviso amarillo con motivo) | Está vencida, fuera de horario o tiene responsable permanente. | Préstala solo si se autorizó: escribe el motivo en **Aprobar por excepción · motivo**. |
-| «… no pertenece al departamento …. Puedes entregarla; quedará anotado.» | La llave es de otro departamento (o puesto). | Nada: toca **Dar salida**; la nota queda en el préstamo. |
+| Caja naranja **Aprobar por excepción** («La llave está VENCIDA…», «…fuera de su horario…», «…ASIGNADA a…») | Está vencida, fuera de horario o tiene responsable permanente. | Préstala solo si se autorizó: escribe el **Motivo** y toca **Dar salida por excepción**. |
+| «No pertenece al departamento …. Puedes entregarla; quedará anotado.» | La llave es de otro departamento (o puesto). | Nada: toca **Dar salida a …**; la nota queda en el préstamo. |
+| «Sin coincidencias con «…» todavía. Sigue escribiendo o escanea la etiqueta.» | Nada coincide con lo que llevas escrito. | Escribe más letras, revisa el ID externo o escanea la etiqueta. |
+| En la lista la llave dice **En uso: …** y no se puede tocar | Esa llave ya está fuera. | Pide que la regresen y recíbela antes de prestarla otra vez. |
+| «La sede cambió a …, la de esta llave.» | Elegiste una llave de otra de tus sedes. | Nada: el préstamo queda en la sede de la llave. |
 | ««…» tiene el acceso restringido: no se le puede entregar nada.» | Esa persona o empresa está restringida. | Llama a tu supervisor. |
-| «Escanea el gafete o busca al colaborador que se lleva la llave.» | Falta el colaborador. | Escanea su gafete o búscalo. |
-| «Elige la identificación que deja en garantía (o «Ninguna»).» | Falta la garantía. | Elige una opción de la lista. |
+| «Escanea el gafete o busca al colaborador que se lleva la llave.» | Falta quién la recibe. | Escanea su gafete o búscalo en **② ¿Quién la recibe?**. |
+| «Elige la identificación que deja en garantía (o «Ninguna»).» | Falta la garantía. | Toca una de las opciones de **③**. |
 | «No se puede reactivar — esa llave ya se volvió a prestar…» | La llave ya tiene otro préstamo. | Deja el préstamo anulado. |
 | «No se puede reactivar — la llave … ahora está NO REGRESÓ (o DE BAJA)…» | Mientras tanto la llave no regresó o se dio de baja. | Si ya regresó, recíbela primero; si no, deja el préstamo anulado. |
 | No veo el botón **⊘** | Tu rol no puede anular. | Pide a tu jefe de seguridad que lo anule. |
 
 ## Preguntas frecuentes
 
-- **¿Puedo prestar varias llaves seguidas?** Sí: después de **Dar salida** la ventana se queda abierta y limpia para la siguiente.
+- **¿Puedo prestar varias llaves seguidas?** Sí: después de **Dar salida** la ventana se queda abierta y limpia para la siguiente, y abajo te dice cuántas llevas.
+- **¿Puedo buscar la llave por el código de la tarjeta electrónica?** Sí: escribe su **ID externo** (o una parte) en **① Llave**.
+- **¿Tengo que decir primero si es colaborador o alguien de fuera?** No: escribe su nombre o el de su empresa y en la lista cada uno dice si es **Colaborador**, **Externo** o **Empresa**.
 - **¿Puedo prestar una llave a alguien de otro departamento?** Sí, sin motivo: queda una nota en el préstamo para que se sepa.
-- **¿Dónde está el folio de la identificación?** En **Más datos**, abajo de la garantía.
+- **¿Dónde está el folio de la identificación?** Debajo de la garantía; en el celular, toca **+ Agregar folio de la identificación**.
 - **¿Y recibir varias seguidas?** Sí: escanea una tras otra en **Recibir: escanea la llave que te devuelven**.
 - **¿Quién decide cuántas horas puede estar fuera una llave?** El administrador, en **Configuración → Activos, transporte y pases** (ver [Configuración](configuracion.md)).
 - **¿Qué pasa si el colaborador no deja identificación?** Elige **Ninguna (Riesgo)**; queda anotado.
