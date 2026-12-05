@@ -253,6 +253,7 @@ class InyeccionTest extends TestCase
             '/transporte?q[]=a&estatus[]=a&tipo[]=a&estado[]=a', '/transporte/reportes?q[]=a&estatus[]=a',
             '/vouchers?q[]=a&origen[]=a&cobro[]=1', '/novedades?abrir[]=1', '/robos?abrir[]=1',
             "/rutas/sede/{$this->centro->id}?tab[]=a", "/rutas/sede/{$this->centro->id}/dia?fecha[]=a",
+            '/prestamo-llaves/buscar-llave?entrada[]=a&sede_id[a]=1', '/prestamo-llaves/receptores?entrada[a][b]=a&sede_id[]=1',
         ];
         foreach ($urls as $url) {
             $estado = $this->actingAs($this->admin)->get($url)->getStatusCode();

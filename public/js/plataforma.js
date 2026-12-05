@@ -1678,7 +1678,13 @@ document.addEventListener('click', function (e) {
     function elegir(caja, registro) {
         var p = partes(caja);
         if (p.id) { p.id.value = registro.id; }
-        if (p.titulo) { p.titulo.textContent = registro.titulo + (registro.detalle ? ' · ' + registro.detalle : ''); }
+        if (p.titulo && caja.hasAttribute('data-lector-dos-renglones')) {
+            // Dos renglones: el nombre en negritas y su detalle abajo
+            p.titulo.textContent = '';
+            var fuerte = document.createElement('strong'); fuerte.textContent = registro.titulo;
+            p.titulo.appendChild(fuerte);
+            if (registro.detalle) { var chico = document.createElement('small'); chico.textContent = registro.detalle; p.titulo.appendChild(chico); }
+        } else if (p.titulo) { p.titulo.textContent = registro.titulo + (registro.detalle ? ' · ' + registro.detalle : ''); }
         if (p.elegido) { p.elegido.hidden = false; }
         if (p.opciones) { p.opciones.hidden = true; p.opciones.textContent = ''; }
         p.entrada.value = '';
@@ -1711,7 +1717,12 @@ document.addEventListener('click', function (e) {
         cancelarEspera(caja);
         if (caja.dataset.modo === 'capturar') { return; }
         var texto = partes(caja).entrada.value.trim();
-        if (texto.length < MINIMO) { estado(caja, ''); return; }
+        if (texto.length < MINIMO) {
+            estado(caja, '');
+            var ops = partes(caja).opciones;
+            if (ops && caja.hasAttribute('data-lector-lista-propia')) { ops.hidden = true; ops.textContent = ''; }
+            return;
+        }
         caja._esperaLector = setTimeout(function () {
             caja._esperaLector = null;
             resolver(caja, texto, true);
@@ -1734,13 +1745,19 @@ document.addEventListener('click', function (e) {
         var turno = (caja._turnoLector || 0) + 1;
         caja._turnoLector = turno;
         estado(caja, 'Buscando…', 'info');
-        var url = caja.dataset.url + '?entrada=' + encodeURIComponent(texto) + (caja.dataset.tipos ? '&tipos=' + encodeURIComponent(caja.dataset.tipos) : '');
+        var url = caja.dataset.url + (caja.dataset.url.indexOf('?') === -1 ? '?' : '&') + 'entrada=' + encodeURIComponent(texto) + (caja.dataset.tipos ? '&tipos=' + encodeURIComponent(caja.dataset.tipos) : '');
         fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
             .then(function (datos) {
                 // Llegó tarde: ya hay otra búsqueda más nueva, o la persona siguió escribiendo
                 if (caja._turnoLector !== turno || (automatica && p.entrada.value.trim() !== texto)) { return; }
                 var lista = datos.resultados || [];
+                // La pantalla dibuja sus propios resultados (p. ej. «Prestar llave»: estado de cada llave, insignia de cada persona)
+                if (caja.hasAttribute('data-lector-lista-propia')) {
+                    estado(caja, '');
+                    caja.dispatchEvent(new CustomEvent('lector:resultados', { bubbles: true, detail: { texto: texto, lista: lista, automatica: !!automatica } }));
+                    return;
+                }
                 if (lista.length === 1) { elegir(caja, lista[0]); return; }
                 if (!lista.length) {
                     estado(caja, automatica
@@ -4125,14 +4142,184 @@ document.addEventListener('click', function (e) {
         if (!ok && lista.length) { caja.scrollIntoView({ block: 'nearest' }); }
     }
 
-    /* ---------- Prestar Llave ---------- */
-    // Al elegir la llave: avisa si es de otra sede o ya está fuera, y pasa al colaborador
+    /* ---------- Prestar llave en tres pasos (4 dic 2026) ----------
+       ① Llave → ② ¿Quién la recibe? → ③ ¿Qué deja en garantía?. Los números se
+       vuelven ✓ al completarse; el botón nombra la llave («Dar salida a …» o
+       «Dar salida por excepción»). La llave y la persona se buscan con el lector
+       universal (cámara, NFC, USB o tecleando) contra las búsquedas de la ventana;
+       aquí se dibujan sus resultados. Mismos campos que antes al servidor. */
+    var MOVIL = '(max-width: 575.98px)';
+
+    function cajaLlave(form) { return cajaLector(form, 'llave_id'); }
+    function cajaReceptor(form) { return form.querySelector('[data-receptor-prestamo] [data-lector]'); }
+
+    function receptorElegido(form) {
+        var c = form.querySelector('[data-receptor-colaborador]');
+        var x = form.querySelector('[data-receptor-externo]');
+        return !!((c && !c.disabled && c.value) || (x && !x.disabled && x.value));
+    }
+
+    // Llena los mismos campos de siempre: receptor_tipo + colaborador_id (colaborador) o receptor_id (persona o empresa)
+    function ponerReceptor(form, r) {
+        var tipo = form.querySelector('[data-receptor-tipo]');
+        var c = form.querySelector('[data-receptor-colaborador]');
+        var x = form.querySelector('[data-receptor-externo]');
+        if (!tipo || !c || !x) { return; }
+        var esColab = !r || r.tipo === 'colaborador';
+        tipo.value = r ? r.tipo : 'colaborador';
+        c.value = r && esColab ? r.id : '';
+        c.disabled = !esColab;
+        x.value = r && !esColab ? r.id : '';
+        x.disabled = esColab;
+        var caja = cajaReceptor(form);
+        var avatar = caja && caja.querySelector('.avatar-receptor');
+        if (r && r.iniciales && caja) {
+            if (!avatar) {
+                avatar = document.createElement('span');
+                avatar.className = 'avatar-receptor';
+                avatar.setAttribute('aria-hidden', 'true');
+                var titulo = caja.querySelector('[data-lector-titulo]');
+                titulo.parentNode.insertBefore(avatar, titulo);
+            }
+            avatar.textContent = r.iniciales;
+        } else if (avatar) { avatar.remove(); }
+    }
+
+    // Texto con la parte que coincide resaltada (sin HTML: nodos de texto y <mark>)
+    function resaltar(padre, texto, buscado) {
+        texto = texto || '';
+        var i = buscado ? texto.toLowerCase().indexOf(buscado.toLowerCase()) : -1;
+        if (i === -1) { padre.appendChild(document.createTextNode(texto)); return false; }
+        padre.appendChild(document.createTextNode(texto.slice(0, i)));
+        var m = document.createElement('mark');
+        m.textContent = texto.slice(i, i + buscado.length);
+        padre.appendChild(m);
+        padre.appendChild(document.createTextNode(texto.slice(i + buscado.length)));
+        return true;
+    }
+
+    function separar(padre) { if (padre.childNodes.length) { padre.appendChild(document.createTextNode(' · ')); } }
+
+    function opcionesDe(caja) {
+        var cont = caja.querySelector('[data-lector-opciones]');
+        cont.textContent = '';
+        cont.setAttribute('role', 'list');
+        return cont;
+    }
+
+    function sinResultados(caja, det, que) {
+        var cont = opcionesDe(caja);
+        cont.hidden = true;
+        avisoLector(caja, det.automatica
+            ? 'Sin coincidencias con «' + det.texto + '» todavía. Sigue escribiendo o escanea la etiqueta.'
+            : 'No encontré ' + que + ' con «' + det.texto + '». Revisa la etiqueta o búscalo escribiendo.', det.automatica ? 'info' : 'error');
+    }
+
+    function pintarLlaves(form, caja, det) {
+        var lista = det.lista || [];
+        if (!lista.length) { sinResultados(caja, det, 'ninguna llave'); return; }
+        var cont = opcionesDe(caja);
+        lista.forEach(function (r) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lector-opcion opcion-prestar estado-' + r.estado;
+            b.setAttribute('role', 'listitem');
+            b.disabled = !r.seleccionable;
+            var t = document.createElement('strong');
+            resaltar(t, r.titulo, det.texto);
+            var d = document.createElement('span');
+            if (r.id_externo) { d.appendChild(document.createTextNode('ID externo ')); resaltar(d, r.id_externo, det.texto); }
+            separar(d); d.appendChild(document.createTextNode(r.tipo));
+            // Lo que abre, si es lo que coincidió
+            if (r.descripcion && r.descripcion.toLowerCase().indexOf(det.texto.toLowerCase()) !== -1 && r.titulo.toLowerCase().indexOf(det.texto.toLowerCase()) === -1) {
+                separar(d); resaltar(d, r.descripcion, det.texto);
+            }
+            if (r.sede) { separar(d); d.appendChild(document.createTextNode(r.sede)); }
+            if (r.vencida) { separar(d); d.appendChild(document.createTextNode(r.vencida)); }
+            var e = document.createElement('em');
+            e.className = 'estado-opcion';
+            e.textContent = r.estado_texto;
+            separar(d); d.appendChild(e);
+            b.appendChild(t); b.appendChild(d);
+            b.addEventListener('click', function () { if (r.seleccionable) { elegirLlave(caja, r); } });
+            cont.appendChild(b);
+        });
+        cont.hidden = false;
+        // Escaneada (o tecleada completa) y disponible: se elige sola
+        var exactas = lista.filter(function (r) { return r.exacto; });
+        if (exactas.length === 1 && (!det.automatica || lista.length === 1)) {
+            if (exactas[0].seleccionable) { elegirLlave(caja, exactas[0]); }
+            else if (!det.automatica) { avisoLector(caja, exactas[0].titulo + ': ' + exactas[0].estado_texto + '. No se puede prestar ahora.', 'error'); }
+        }
+    }
+
+    function elegirLlave(caja, r) {
+        if (!window.Lector) { return; }
+        window.Lector.elegir(caja, { id: r.id, titulo: r.titulo, detalle: r.vencida ? r.vencida + ' · ' + r.detalle : r.detalle, activo: true, sede_id: r.sede_id, vencida: r.vencida });
+    }
+
+    function pintarReceptores(form, caja, det) {
+        var lista = det.lista || [];
+        if (!lista.length) { sinResultados(caja, det, 'a nadie'); return; }
+        var cont = opcionesDe(caja);
+        lista.forEach(function (r) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lector-opcion opcion-prestar opcion-receptor-prestar' + (r.restringido ? ' restringido' : '');
+            b.setAttribute('role', 'listitem');
+            b.disabled = !r.seleccionable;
+            var fila = document.createElement('span');
+            fila.className = 'fila-opcion';
+            var t = document.createElement('strong');
+            resaltar(t, r.titulo, det.texto);
+            var insignia = document.createElement('span');
+            insignia.className = 'insignia-receptor quien-' + r.tipo;
+            insignia.textContent = r.insignia;
+            fila.appendChild(t); fila.appendChild(insignia);
+            var d = document.createElement('span');
+            resaltar(d, r.detalle || '', det.texto);
+            b.appendChild(fila); b.appendChild(d);
+            b.addEventListener('click', function () { if (r.seleccionable) { elegirReceptor(caja, r); } });
+            cont.appendChild(b);
+        });
+        cont.hidden = false;
+        var exactos = lista.filter(function (r) { return r.exacto; });
+        if (exactos.length === 1 && (!det.automatica || lista.length === 1) && exactos[0].seleccionable) { elegirReceptor(caja, exactos[0]); }
+    }
+
+    function elegirReceptor(caja, r) {
+        if (!window.Lector) { return; }
+        var registro = {};
+        Object.keys(r).forEach(function (k) { registro[k] = r[k]; });
+        registro.detalle = [r.insignia, r.detalle].filter(Boolean).join(' · ');
+        window.Lector.elegir(caja, registro);
+    }
+
+    document.addEventListener('lector:resultados', function (e) {
+        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
+        if (!form) { return; }
+        var caja = e.target.closest('[data-lector]');
+        if (caja === cajaLlave(form)) { pintarLlaves(form, caja, e.detail || {}); }
+        else if (caja === cajaReceptor(form)) { pintarReceptores(form, caja, e.detail || {}); }
+    });
+
+    // La búsqueda pone primero lo de la sede elegida y la persona debe trabajar en ella
+    function urlsConSede(form) {
+        var sede = form.querySelector('[data-sede-prestamo]');
+        [cajaLlave(form), cajaReceptor(form)].forEach(function (caja) {
+            if (!caja) { return; }
+            var base = (caja.dataset.urlBase || (caja.dataset.urlBase = caja.dataset.url));
+            caja.dataset.url = sede && sede.value ? base + '?sede_id=' + encodeURIComponent(sede.value) : base;
+        });
+    }
+
+    // Al elegir la llave: avisa si ya está fuera, toma la sede de la llave y pasa a la persona
     document.addEventListener('lector:elegido', function (e) {
         var form = e.target.closest('[data-form-prestamo]');
         if (!form) { return; }
         var registro = e.detail || {};
         var caja = e.target.closest('[data-lector]');
-        if (caja === cajaLector(form, 'llave_id')) {
+        if (caja === cajaLlave(form)) {
             var sede = form.querySelector('[data-sede-prestamo]');
             var fuera = leer(form.dataset.llavesFuera || '[]', []);
             if (fuera.map(String).indexOf(String(registro.id)) !== -1) {
@@ -4140,19 +4327,26 @@ document.addEventListener('click', function (e) {
                 avisoLector(caja, (registro.titulo || 'Esa llave') + ': esa llave ya está fuera — alguien más la tiene en este momento. Recíbela primero en «Llaves en Uso».', 'error');
                 return;
             }
-            if (sede && sede.value && registro.sede_id && String(registro.sede_id) !== sede.value) {
-                if (window.Lector) { window.Lector.limpiar(caja); }
-                avisoLector(caja, (registro.titulo || 'Esta llave') + ' es de otra sede: cambia la Sede o escanea otra llave.', 'error');
-                return;
+            if (sede && registro.sede_id && String(registro.sede_id) !== sede.value) {
+                if (sede.querySelector('option[value="' + registro.sede_id + '"]')) {
+                    var antes = sede.value;
+                    sede.value = String(registro.sede_id); // la sede sale de la llave
+                    urlsConSede(form);
+                    if (antes) { avisoLector(caja, 'La sede cambió a ' + sede.options[sede.selectedIndex].text + ', la de esta llave.', 'info'); }
+                } else {
+                    if (window.Lector) { window.Lector.limpiar(caja); }
+                    avisoLector(caja, (registro.titulo || 'Esta llave') + ' es de otra sede: cambia la Sede o escanea otra llave.', 'error');
+                    return;
+                }
             }
-            if (sede && !sede.value && registro.sede_id && sede.querySelector('option[value="' + registro.sede_id + '"]')) {
-                sede.value = String(registro.sede_id); // la sede sale de la llave
-            }
-            enfocar(cajaLector(form, 'colaborador_id'));
-        } else if (caja === cajaLector(form, 'colaborador_id')) {
+            form.dataset.llaveNombre = registro.titulo || '';
+            if (!receptorElegido(form)) { enfocar(cajaReceptor(form)); }
+        } else if (caja === cajaReceptor(form)) {
+            ponerReceptor(form, registro);
             var boton = form.querySelector('button[type="submit"]');
             if (boton) { setTimeout(function () { boton.focus(); }, 30); }
         }
+        setTimeout(function () { actualizarPasos(form); }, 0);
     });
 
     function mostrarExcepcion(form, texto, sinFoco) {
@@ -4164,13 +4358,17 @@ document.addEventListener('click', function (e) {
         motivo.disabled = false;
         motivo.required = true;
         if (!sinFoco) { motivo.focus(); }
+        actualizarPasos(form);
     }
 
-    /* Otro departamento o puesto (4 dic 2026): aviso amarillo antes de guardar; se presta sin motivo y queda anotado */
+    /* Otro departamento o puesto (4 dic 2026): aviso amarillo de una línea bajo la persona; se presta sin motivo y queda anotado */
     function ponerNota(form, texto) {
         var caja = form.querySelector('[data-nota-departamento]');
         if (!caja) { return; }
-        caja.querySelector('[data-nota-departamento-texto]').textContent = texto ? texto + ' Puedes entregarla; quedará anotado.' : '';
+        // El nombre ya está arriba, en la tarjeta: «No pertenece al departamento «Ama de Llaves». Puedes entregarla; quedará anotado.»
+        var corto = (texto || '').replace(/^.*?\s(no pertenece|no tiene|no es)\s/, function (t, verbo) { return verbo.charAt(0).toUpperCase() + verbo.slice(1) + ' '; });
+        caja.querySelector('[data-nota-departamento-texto]').textContent = texto ? corto + ' Puedes entregarla; quedará anotado.' : '';
+        caja.title = texto || '';
         caja.hidden = !texto;
     }
 
@@ -4196,28 +4394,35 @@ document.addEventListener('click', function (e) {
             .then(function (r) {
                 if (revisiones.get(form) !== clave) { return; } // ya cambió la llave o la persona
                 ponerNota(form, r.nota || '');
-                if (r.mensaje) { mostrarExcepcion(form, r.mensaje, true); }
+                if (r.reglas && r.reglas.length) {
+                    mostrarExcepcion(form, 'La llave ' + r.reglas.join(' ') + ' Si de todos modos la entregas, escribe por qué.', true);
+                }
             })
             .catch(function () { /* solo informa: al guardar se revisa de nuevo */ });
     }
 
     document.addEventListener('lector:elegido', function (e) {
         var form = e.target.closest && e.target.closest('[data-form-prestamo]');
-        if (form) { setTimeout(function () { revisarPrestamo(form); }, 0); }
+        if (form) { ocultarExcepcion(form); setTimeout(function () { revisarPrestamo(form); }, 0); }
     });
 
     document.addEventListener('click', function (e) {
         var form = e.target.closest && e.target.closest('[data-form-prestamo]');
-        if (!form) { return; }
-        if (e.target.closest('.opcion-receptor')) { revisarPrestamo(form); return; }
-        if (e.target.closest('[data-lector-limpiar], [data-receptor-limpiar]')) { revisiones.delete(form); ponerNota(form, ''); ocultarExcepcion(form); }
+        if (!form || !e.target.closest('[data-lector-limpiar]')) { return; }
+        revisiones.delete(form);
+        ponerNota(form, '');
+        ocultarExcepcion(form);
+        var caja = e.target.closest('[data-lector]');
+        if (caja === cajaReceptor(form)) { ponerReceptor(form, null); }
+        if (caja === cajaLlave(form)) { delete form.dataset.llaveNombre; }
+        setTimeout(function () { actualizarPasos(form); }, 0);
     });
 
     document.addEventListener('change', function (e) {
         var form = e.target.closest && e.target.closest('[data-form-prestamo]');
         if (!form) { return; }
-        if (e.target.matches('[data-receptor-opcion]')) { revisiones.delete(form); ponerNota(form, ''); ocultarExcepcion(form); }
-        if (e.target.matches('[data-sede-prestamo]')) { ocultarExcepcion(form); revisarPrestamo(form); }
+        if (e.target.matches('[data-sede-prestamo]')) { urlsConSede(form); ocultarExcepcion(form); revisarPrestamo(form); }
+        if (e.target.name === 'tipo_garantia') { form.dataset.garantiaTocada = '1'; setTimeout(function () { actualizarPasos(form); }, 0); }
     });
 
     function ocultarExcepcion(form) {
@@ -4228,30 +4433,102 @@ document.addEventListener('click', function (e) {
         motivo.value = '';
         motivo.required = false;
         motivo.disabled = true;
+        actualizarPasos(form);
     }
 
-    document.addEventListener('lector:elegido', function (e) {
-        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
-        if (form) { ocultarExcepcion(form); }
+    // Folio: en la computadora siempre a la vista; en el celular detrás de «+ Agregar folio…» (abierto si ya trae algo)
+    function plegarFolio(form) {
+        var d = form.querySelector('[data-folio-prestar]');
+        var folio = form.querySelector('[data-folio-garantia]');
+        if (!d || !folio) { return; }
+        d.open = !window.matchMedia(MOVIL).matches || folio.value.trim() !== '';
+    }
+
+    /* Números ①②③ → ✓, pasos pendientes atenuados y el texto del botón principal */
+    function actualizarPasos(form) {
+        if (!form.querySelector('[data-paso]')) { return; }
+        form.classList.add('con-pasos');
+        var llave = !!form.querySelector('[name="llave_id"]').value;
+        var receptor = receptorElegido(form);
+        var excepcion = form.querySelector('[data-excepcion-llave]');
+        var conExcepcion = !!(excepcion && !excepcion.hidden);
+        var estados = {
+            llave: conExcepcion ? 'excepcion' : (llave ? 'hecho' : 'actual'),
+            receptor: receptor ? 'hecho' : (llave ? 'actual' : 'pendiente'),
+            garantia: llave && receptor ? (form.dataset.garantiaTocada === '1' ? 'hecho' : 'actual') : 'pendiente'
+        };
+        form.querySelectorAll('[data-paso]').forEach(function (paso) {
+            var estado = estados[paso.dataset.paso] || 'actual';
+            ['hecho', 'actual', 'pendiente', 'excepcion'].forEach(function (c) { paso.classList.toggle('paso-' + c, c === estado); });
+            var n = paso.querySelector('[data-numero-paso]');
+            if (n) { n.textContent = estado === 'hecho' ? '✓' : (estado === 'excepcion' ? '!' : n.dataset.numeroPaso); }
+        });
+        var boton = form.querySelector('button[type="submit"]');
+        var texto = boton && boton.querySelector('[data-texto-dar-salida]');
+        if (boton) { boton.classList.toggle('incompleto', !(llave && receptor)); }
+        if (texto && !boton.disabled) {
+            texto.textContent = conExcepcion ? 'Dar salida por excepción'
+                : (llave && form.dataset.llaveNombre ? 'Dar salida a ' + form.dataset.llaveNombre : 'Dar salida');
+        }
+        var resumen = form.querySelector('[data-folio-prestar] > summary');
+        var folio = form.querySelector('[data-folio-garantia]');
+        if (resumen && folio) { resumen.textContent = folio.value.trim() ? 'Folio: ' + folio.value.trim() + ' · cambiar' : '+ Agregar folio de la identificación'; }
+    }
+
+    function prepararPrestamo(form) {
+        urlsConSede(form);
+        plegarFolio(form);
+        actualizarPasos(form);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-form-prestamo]').forEach(prepararPrestamo);
+    });
+    document.addEventListener('input', function (e) {
+        var form = e.target.matches && e.target.matches('[data-folio-garantia]') && e.target.closest('[data-form-prestamo]');
+        if (form) { actualizarPasos(form); }
+    });
+    document.addEventListener('click', function (e) {
+        var abrir = e.target.closest && e.target.closest('[data-abrir-dialogo]');
+        var d = abrir && document.getElementById(abrir.getAttribute('data-abrir-dialogo'));
+        var form = d && d.querySelector('[data-form-prestamo]');
+        if (form) { setTimeout(function () { prepararPrestamo(form); }, 0); }
     });
 
-    function limpiarParaSiguiente(form) {
+    function reiniciarPrestamo(form) {
         ocultarExcepcion(form);
         revisiones.delete(form);
         ponerNota(form, '');
-        form.querySelectorAll('[data-receptor]').forEach(function (c) { if (window.Receptor) { window.Receptor.poner(c, null); } });
-        ['llave_id', 'colaborador_id'].forEach(function (n) {
-            var caja = cajaLector(form, n);
+        ponerReceptor(form, null);
+        delete form.dataset.llaveNombre;
+        delete form.dataset.garantiaTocada;
+        delete form.dataset.numeroGafete;
+    }
+
+    // Al cerrar con ✕ o Esc la ventana queda limpia (los campos visibles los limpia el diálogo; aquí los ocultos)
+    document.addEventListener('close', function (e) {
+        if (!(e.target instanceof HTMLDialogElement)) { return; }
+        var form = e.target.querySelector('[data-form-prestamo]');
+        if (form) { reiniciarPrestamo(form); setTimeout(function () { prepararPrestamo(form); }, 0); }
+    }, true);
+
+    function limpiarParaSiguiente(form) {
+        reiniciarPrestamo(form);
+        [cajaLlave(form), cajaReceptor(form)].forEach(function (caja) {
             if (caja && window.Lector) { window.Lector.limpiar(caja); }
+            var entrada = caja && caja.querySelector('[data-lector-entrada]');
+            if (entrada) { entrada.value = ''; }
         });
-        var garantia = form.querySelector('[name="tipo_garantia"]');
-        if (garantia) {
-            var defecto = garantia.querySelector('[data-por-defecto]');
-            garantia.value = defecto ? defecto.value : garantia.options[0].value;
+        form.querySelectorAll('[name="tipo_garantia"]').forEach(function (r) { r.checked = r.hasAttribute('data-por-defecto'); });
+        if (!form.querySelector('[name="tipo_garantia"]:checked')) {
+            var primera = form.querySelector('[name="tipo_garantia"]');
+            if (primera) { primera.checked = true; }
         }
         var folio = form.querySelector('[name="folio_garantia"]');
-        if (folio) { folio.value = ''; }
-        enfocar(cajaLector(form, 'llave_id'));
+        if (folio) { folio.value = ''; folio.dataset.autollenado = ''; }
+        plegarFolio(form);
+        actualizarPasos(form);
+        enfocar(cajaLlave(form));
     }
 
     function agregarFicha(html) {
@@ -4281,20 +4558,18 @@ document.addEventListener('click', function (e) {
 
         var faltan = [];
         if (!form.querySelector('[name="llave_id"]').value) { faltan.push('Escanea o busca la llave a prestar.'); }
-        // C-16: o una persona del padrón o empresa externa (receptor_id)
-        var colab = form.querySelector('[name="colaborador_id"]');
-        var externo = form.querySelector('[name="receptor_id"]');
-        if (!(colab && !colab.disabled && colab.value) && !(externo && !externo.disabled && externo.value)) { faltan.push('Escanea el gafete o busca al colaborador que se lleva la llave.'); }
+        // C-16: un colaborador (colaborador_id) o una persona del padrón o empresa externa (receptor_id)
+        if (!receptorElegido(form)) { faltan.push('Escanea el gafete o busca al colaborador que se lleva la llave.'); }
         if (faltan.length) { mensajes(errores, faltan, false); return; }
         mensajes(errores, [], true);
 
         var boton = form.querySelector('button[type="submit"]');
-        var texto = boton ? boton.querySelector('span') : null;
+        var texto = boton ? boton.querySelector('[data-texto-dar-salida]') : null;
         if (boton) { boton.disabled = true; }
         if (texto) { texto.textContent = 'Guardando...'; }
         function terminar() {
             if (boton) { boton.disabled = false; }
-            if (texto) { texto.textContent = boton.dataset.textoOriginal || 'Dar salida'; }
+            actualizarPasos(form);
         }
 
         fetch(form.action, {
@@ -4319,7 +4594,7 @@ document.addEventListener('click', function (e) {
                     return;
                 }
                 var lista = [];
-                // C-17: la llave no cumple sus reglas (vencida, fuera de horario, otro puesto…): aviso en amarillo y motivo
+                // C-17: la llave no cumple sus reglas (vencida, fuera de horario, responsable permanente): caja naranja con motivo
                 var excepcion = (res.datos.errores || {}).excepcion_motivo;
                 if (excepcion) {
                     mostrarExcepcion(form, excepcion[0]);
@@ -9609,7 +9884,7 @@ document.addEventListener('click', function (e) {
     }
 
     function llenarFolio(form) {
-        var tipo = form.querySelector('[name="tipo_garantia"]');
+        var tipo = form.querySelector('[name="tipo_garantia"]:checked') || form.querySelector('select[name="tipo_garantia"]');
         var folio = form.querySelector('[data-folio-garantia]');
         if (!tipo || !folio) { return; }
         var autollenado = folio.dataset.autollenado || '';
@@ -9625,8 +9900,11 @@ document.addEventListener('click', function (e) {
         if (!form) { return; }
         var caja = e.target.closest('[data-lector]');
         var oculto = caja && caja.querySelector('[data-lector-id]');
-        if (!oculto || oculto.name !== 'colaborador_id') { return; }
-        form.dataset.numeroGafete = numeroGafete((e.detail || {}).detalle);
+        // «¿Quién la recibe?» (un solo buscador): solo un colaborador trae su número de credencial
+        var receptor = caja && caja.closest('[data-receptor-prestamo]');
+        if (!oculto || (oculto.name !== 'colaborador_id' && !receptor)) { return; }
+        var detalle = e.detail || {};
+        form.dataset.numeroGafete = receptor && detalle.tipo !== 'colaborador' ? '' : numeroGafete(detalle.detalle);
         llenarFolio(form);
     });
 

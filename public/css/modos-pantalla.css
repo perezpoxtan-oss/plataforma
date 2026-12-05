@@ -1508,3 +1508,41 @@ html.modo-noche .aviso-nota-departamento .bi { color: #fbbf24; }
 html.modo-noche .nota-departamento-prestamo { background: rgba(245,158,11,0.12); color: #fde68a; border-color: #b45309; }
 html.modo-sol .aviso-nota-departamento, html.modo-sol .nota-departamento-prestamo { background: #fff; color: #000; border: 2px solid #000; }
 
+
+/* «Prestar llave» en tres pasos (4 dic 2026) */
+html.modo-noche .pildora-sede select { background-color: var(--superficie-2); border-color: var(--borde); color: var(--texto); }
+html.modo-noche .badge-escaner { color: #86efac; }
+html.modo-noche .pie-prestar { background: var(--superficie); }
+html.modo-noche .paso-pendiente .numero-paso { background: #475569; }
+html.modo-noche .form-prestar .lector-elegido { background: rgba(34, 197, 94, 0.12); border-color: #166534; }
+html.modo-noche .form-prestar [data-lector-titulo] strong { color: #bbf7d0; }
+html.modo-noche .form-prestar [data-lector-titulo] small { color: #86efac; }
+html.modo-noche .paso-excepcion .lector-elegido { background: rgba(220, 38, 38, 0.14); border-color: #991b1b; }
+html.modo-noche .paso-excepcion [data-lector-titulo] strong, html.modo-noche .paso-excepcion [data-lector-titulo] small { color: #fecaca; }
+html.modo-noche .avatar-receptor { background: #14532d; color: #bbf7d0; }
+html.modo-noche .form-prestar .opcion-prestar { background: var(--superficie-2); border-color: var(--borde); }
+html.modo-noche .form-prestar .opcion-prestar span { color: var(--texto-suave); }
+html.modo-noche .form-prestar .opcion-prestar mark { background: #854d0e; color: #fef9c3; }
+html.modo-noche .estado-disponible .estado-opcion { color: #86efac; }
+html.modo-noche .estado-en_uso .estado-opcion, html.modo-noche .estado-no_regreso .estado-opcion { color: #fcd34d; }
+html.modo-noche .form-prestar .opcion-prestar .insignia-receptor { background: #1e3a8a; color: #dbeafe; }
+html.modo-noche .form-prestar .opcion-prestar .quien-persona { background: #78350f; color: #fef3c7; }
+html.modo-noche .form-prestar .opcion-prestar .quien-proveedor { background: #581c87; color: #f3e8ff; }
+html.modo-noche .form-prestar .aviso-excepcion-llave { background: rgba(234, 88, 12, 0.12); border-color: #9a3412; color: #fed7aa; }
+html.modo-noche .aviso-excepcion-llave .campo-etiqueta { color: #fdba74; }
+html.modo-noche .chip-garantia { background: var(--superficie-2); border-color: var(--borde); color: var(--texto); }
+html.modo-noche .chip-garantia:has(input:checked) { border-color: var(--primario-claro); color: #fff; }
+html.modo-noche .btn-registrar-prestamo.incompleto { background: #78630f; color: #fef3c7; }
+html.modo-sol .pildora-sede select, html.modo-sol .chip-garantia, html.modo-sol .form-prestar .opcion-prestar { background-color: #fff; color: #000; border: 2px solid #000; }
+html.modo-sol .chip-garantia:has(input:checked) { background: #000; color: #fff; }
+html.modo-sol .chip-garantia.sin-garantia { border-style: dashed; }
+html.modo-sol .badge-escaner, html.modo-sol .form-prestar .opcion-prestar span, html.modo-sol .estado-opcion { color: #000 !important; }
+html.modo-sol .form-prestar .lector-elegido, html.modo-sol .form-prestar .aviso-excepcion-llave { background: #fff; color: #000; border: 2px solid #000; }
+html.modo-sol .form-prestar [data-lector-titulo] strong, html.modo-sol .form-prestar [data-lector-titulo] small { color: #000; }
+html.modo-sol .paso-excepcion .lector-elegido { border: 3px solid #b91c1c; }
+html.modo-sol .numero-paso { background: #000; color: #fff; }
+html.modo-sol .paso-hecho .numero-paso { background: #166534; }
+html.modo-sol .paso-pendiente .contenido-paso { opacity: 1; }
+html.modo-sol .form-prestar .opcion-prestar mark { background: #fde047; color: #000; outline: 1px solid #000; }
+html.modo-sol .btn-registrar-prestamo.incompleto { background: #fff; color: #000; border: 2px dashed #000; }
+html.modo-noche .folio-prestar > summary, html.modo-noche .form-prestar .lector-cambiar { color: var(--primario-claro); }

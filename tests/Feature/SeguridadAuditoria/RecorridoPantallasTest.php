@@ -454,6 +454,8 @@ class RecorridoPantallasTest extends TestCase
             'accesos.gafetes' => [[['sede' => $sede], true]],
             'accesos.en-sitio' => [[['sede' => $sede], true]],
             'lector.resolver' => [[['entrada' => 'abc123'], true], [['entrada' => '04:A2:3B:1C'], true]],
+            // «Prestar llave» en tres pasos: la llave por nombre, ID externo o lo que abre; quién la recibe en un solo buscador
+            'prestamo_llaves.buscar-llave', 'prestamo_llaves.receptores' => [[['entrada' => 'a'], true], [['entrada' => 'ab', 'sede_id' => $sede], true], [['entrada' => '%_\''], true], [['entrada' => '04:A2:3B:1C'], true]],
             'novedades.coincidencias' => [[['tipo_valor' => 'otro', 'objeto' => 'cartera', 'fecha' => $hoy], true]],
             'novedades.ficha-hechos' => [[['habitacion' => 101, 'fecha' => $hoy], false]],
             'novedades.index' => [[['categoria' => 'accidente_huesped'], false], [['pestana' => 'resueltas', 'q' => 'a'], false], [['sede' => $sede], false]],

@@ -16,10 +16,10 @@
    - En **Llaves en Uso** están `HDC-MASTER-01` (Roberto Hernández) y `HDC-BOD-01` (Guadalupe Chan). Solo ves las de **Hotel Demo Centro**: es tu sede.
    - Abre **Historial de Entregas**: `HDC-TA-ZONA` regresó y `HDC-P1-AMA` está **ANULADO**.
 2. Toca el **reloj** de `HDC-MASTER-01`: revisa quién la entregó y que sigue **AÚN EN USO**.
-3. Toca **Prestar Llave**. La sede ya viene elegida.
-   - En la llave escribe `hdc-101` y Enter.
-   - En el colaborador escribe `1007` y Enter (Mariana López).
-   - Garantía **INE**, folio `ine-1234`. Toca **Dar salida** (el folio está en **Más datos**).
+3. Toca **Prestar Llave**. La ventana tiene tres pasos numerados (① Llave, ② ¿Quién la recibe?, ③ ¿Qué deja en garantía?) y la sede va en la píldora junto al título.
+   - En la llave escribe `VC-000`: aparece la lista por **ID externo**, con lo que coincide resaltado y el estado de cada una (la que está **En uso** no se puede elegir). Borra y escribe `hdc-101` y Enter: queda en la tarjeta y el ① se vuelve ✓ (como está vencida, aparece **Aprobar por excepción**: escribe el motivo).
+   - En **¿Quién la recibe?** escribe `1007` y Enter (Mariana López, insignia **Colaborador**). Prueba también escribir `elev`: en el mismo buscador salen personas del padrón (**Externo**) y empresas (**Empresa**).
+   - Toca **INE**, folio `ine-1234`. El botón dice **Dar salida por excepción**: tócalo.
    - Sin cerrar: llave `hdc-vista-mar`, colaborador `1009`, garantía **Ninguna (Riesgo)**. Registra. El contador dice 2.
    - Prueba la llave `hdc-101` otra vez: el sistema avisa que **ya está fuera**.
    - Prueba la llave `hdc-site-ti` con el colaborador `1008` (Daniela, de Playa): el aviso rojo sale dentro del cuadro.
@@ -49,8 +49,8 @@
 ## Para recordar
 
 - **Escanear primero**: la llave (o el equipo) y luego el gafete. Con un lector USB no hace falta tocar nada más que Enter.
-- **Dar salida** deja el cuadro abierto y limpio; la sede se queda.
-- Otro departamento o puesto **no** pide motivo: se presta y queda una **Nota**. Vencida, fuera de horario o con responsable permanente sí piden **Aprobar por excepción · motivo**.
+- **Dar salida** deja el cuadro abierto y limpio («llevas N»); la sede se queda. La llave también se busca por su **ID externo** o por lo que abre, y quien la recibe sale de un solo buscador.
+- Otro departamento o puesto **no** pide motivo: se presta y queda una **Nota**. Vencida, fuera de horario o con responsable permanente sí piden **Aprobar por excepción** con su motivo.
 - Una llave **no se presta dos veces**: el sistema y la base lo impiden.
 - **Anular** es para errores de captura, no se borra nada. Solo Jefe y Administrador.
 - Una responsiva **no se guarda sin la firma**. La firma solo la ve quien tiene permiso en esa sede.
