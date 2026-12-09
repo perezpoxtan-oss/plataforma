@@ -132,7 +132,8 @@ class CatalogoSeeder extends Seeder
                 // de colaboradores, sus catálogos y quién autoriza. "aprobar" = validar las altas provisionales
                 // que hace la caseta; "provisional" = darlas de alta. El expediente y los datos personales son de RR. HH.
                 'colaboradores' => ['Colaboradores', 'bi-people', ['exportar', 'datos_personales', 'aprobar', 'provisional', 'importar', 'accidentes', 'credencial']],
-                'departamentos' => ['Departamentos', 'bi-diagram-2', []],
+                // «importar»: Importar departamentos y puestos desde Excel (docs/tecnico/importacion.md)
+                'departamentos' => ['Departamentos', 'bi-diagram-2', ['importar']],
                 'puestos' => ['Puestos', 'bi-person-badge', []],
                 'turnos' => ['Turnos', 'bi-clock', []],
                 'autorizaciones' => ['Autorizaciones departamentales', 'bi-patch-check', [], [], ['ver', 'responder', 'configurar']],

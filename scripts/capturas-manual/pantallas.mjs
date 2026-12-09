@@ -1257,6 +1257,10 @@ const identidad = [
 ];
 
 const importar = [
+    // Importar departamentos y puestos: botón en Departamentos y vista previa (nuevas, ya existe y con error)
+    { archivo: 'departamentos/9-boton-importar.png', cuenta: 'admin', url: '/departamentos', vista: { width: 1366, height: 420 } },
+    { archivo: 'departamentos/10-vista-previa-importar.png', cuenta: 'admin', url: '/importar/departamentos', vista: { width: 1366, height: 1100 },
+        antes: async (h) => { await h.p.setInputFiles('input[type=file]', ARCH + 'departamentos.csv'); await Promise.all([h.p.waitForNavigation(), h.p.locator('main form [type=submit]').filter({ visible: true }).first().click()]); await h.listo(); } },
     { archivo: 'importar-desde-excel/00-boton.png', cuenta: 'rh', url: '/colaboradores', vista: { width: 1366, height: 330 } },
     { archivo: 'importar-desde-excel/01-plantilla-y-archivo.png', cuenta: 'rh', url: '/importar/colaboradores', vista: 'alto' },
     { archivo: 'importar-desde-excel/02-vista-previa.png', cuenta: 'rh', url: '/importar/colaboradores', vista: { width: 1366, height: 1054 },

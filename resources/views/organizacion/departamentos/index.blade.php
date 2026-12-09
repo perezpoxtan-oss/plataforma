@@ -43,6 +43,12 @@
                         <input type="search" placeholder="Buscar departamento..." aria-label="Buscar departamento" data-filtro-texto="departamentos">
                     </div>
                 @endif
+                {{-- Importar departamentos y puestos desde Excel (docs/tecnico/importacion.md): solo con «departamentos.importar» --}}
+                @can('departamentos.importar')
+                    <div class="acciones-pantalla">
+                        @include('importaciones._boton', ['tipo' => 'departamentos', 'modulo' => 'departamentos'])
+                    </div>
+                @endcan
             </div>
         </div>
 

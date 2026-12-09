@@ -9,17 +9,15 @@ use App\Models\Empresa;
 use App\Models\Sede;
 use App\Services\Autorizaciones\Cobertura;
 use App\Services\Bajas\AntesDeDarDeBaja;
+use App\Services\Organizacion\AdministradorDepartamentos;
 use App\Services\Permisos\AdministradorRoles;
 use App\Services\Permisos\Autorizador;
 use App\Services\Recepcion\AjustesRecepcion;
-use App\Support\Entrada;
 use App\Support\Tenancy\EmpresaDeTrabajo;
 use App\Support\Tenancy\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -34,6 +32,7 @@ class DepartamentoController extends Controller
         private readonly Tenant $tenant,
         private readonly Autorizador $autorizadorPermisos,
         private readonly AdministradorRoles $auditoria,
+        private readonly AdministradorDepartamentos $departamentos,
     ) {}
 
     protected function autorizador(): Autorizador
@@ -84,19 +83,8 @@ class DepartamentoController extends Controller
         $empresaId = $this->empresa->id($request->user());
         abort_if($empresaId === null, 404);
 
-        [$departamento, $foto] = $this->tenant->conEmpresa($empresaId, function () use ($request, $empresaId) {
-            [$datos, $sedes] = $this->validar($request, $empresaId);
-            $departamento = DB::transaction(function () use ($datos, $sedes) {
-                $departamento = Departamento::create($datos);
-                $departamento->sedes()->sync($sedes);
-
-                return $departamento;
-            });
-
-            return [$departamento, $this->foto($departamento)];
-        });
-
-        $this->auditoria->auditar($request->user(), 'departamentos.creado', $departamento, null, $foto);
+        // Mismas reglas y auditoría que Importar departamentos y puestos (AdministradorDepartamentos)
+        $departamento = $this->tenant->conEmpresa($empresaId, fn () => $this->departamentos->crear($request->user(), $empresaId, $request->all()));
 
         // C-41 (regla 5): el siguiente paso natural es nombrar quién autoriza en él
         $redireccion = redirect()->route('departamentos.index')->with('ok', "Departamento «{$departamento->nombre}» creado correctamente.");
@@ -114,18 +102,7 @@ class DepartamentoController extends Controller
         $this->exigirAlcanceDeEmpresa($request->user(), 'departamentos.editar');
         [$modelo, $empresaId] = $this->buscar($request, $departamento);
 
-        [$antes, $despues] = $this->tenant->conEmpresa($empresaId, function () use ($request, $empresaId, $modelo) {
-            $antes = $this->foto($modelo);
-            [$datos, $sedes] = $this->validar($request, $empresaId, $modelo);
-            DB::transaction(function () use ($modelo, $datos, $sedes) {
-                $modelo->fill($datos)->save();
-                $modelo->sedes()->sync($sedes);
-            });
-
-            return [$antes, $this->foto($modelo)];
-        });
-
-        $this->auditoria->auditar($request->user(), 'departamentos.actualizado', $modelo, $antes, $despues);
+        $this->tenant->conEmpresa($empresaId, fn () => $this->departamentos->actualizar($request->user(), $empresaId, $modelo, $request->all()));
 
         return redirect()->route('departamentos.index')->with('ok', "Departamento «{$modelo->nombre}» actualizado correctamente.");
     }
@@ -162,39 +139,5 @@ class DepartamentoController extends Controller
         abort_if($modelo === null, 404);
 
         return [$modelo, $empresaId];
-    }
-
-    /**
-     * @return array{0: array<string, mixed>, 1: list<int>}
-     */
-    private function validar(Request $request, int $empresaId, ?Departamento $departamento = null): array
-    {
-        $request->merge(['nombre' => $this->normalizarNombre(Entrada::texto($request->input('nombre')))]);
-        $todas = $request->boolean('todas_las_sedes', true);
-
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', $this->nombreLibre('departamentos', $empresaId, $departamento?->id, 'Ya existe un departamento con ese nombre en esta empresa.')],
-            'todas_las_sedes' => ['boolean'],
-            'sedes' => [$todas ? 'nullable' : 'required', 'array'],
-            'sedes.*' => ['integer'],
-        ], [
-            'sedes.required' => 'Marca al menos una sede o elige «Todas las sedes».',
-        ]);
-
-        // Solo sedes activas de esta misma empresa
-        $sedes = $todas ? [] : Sede::where('activo', true)->whereIn('id', array_map('intval', $datos['sedes'] ?? []))->pluck('id')->all();
-        if (! $todas && $sedes === []) {
-            throw ValidationException::withMessages(['sedes' => 'Marca al menos una sede o elige «Todas las sedes».']);
-        }
-
-        return [['nombre' => $datos['nombre'], 'todas_las_sedes' => $todas], $sedes];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function foto(Departamento $d): array
-    {
-        return $d->only(['nombre', 'todas_las_sedes', 'activo']) + ['sedes' => $d->sedes()->pluck('sedes.id')->all()];
     }
 }
