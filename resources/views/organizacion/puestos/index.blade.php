@@ -32,12 +32,20 @@
                     <p class="campo-ayuda m-0"><i class="bi bi-lightbulb" aria-hidden="true"></i> El <strong>puesto</strong> es el rango (Agente, Supervisor, Camarista); el <strong>departamento</strong> es el área (Seguridad, Ama de Llaves).</p>
                 </div>
             </div>
-            @if ($puestos->count() > 1)
-                <div class="buscador">
-                    <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="search" placeholder="Buscar puesto o departamento..." aria-label="Buscar puesto" data-filtro-texto="puestos">
-                </div>
-            @endif
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if ($puestos->count() > 1)
+                    <div class="buscador">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" placeholder="Buscar puesto o departamento..." aria-label="Buscar puesto" data-filtro-texto="puestos">
+                    </div>
+                @endif
+                {{-- Los puestos se importan con su departamento: mismo importador que Departamentos --}}
+                @can('departamentos.importar')
+                    <div class="acciones-pantalla">
+                        @include('importaciones._boton', ['tipo' => 'departamentos', 'modulo' => 'departamentos'])
+                    </div>
+                @endcan
+            </div>
         </div>
 
         <div class="fichas-grid" data-fichas="puestos">

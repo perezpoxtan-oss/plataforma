@@ -55,6 +55,8 @@ class AdministradorImportaciones
         'estructura' => ImportadorEstructura::class,
         // Catálogo de llaves (módulo «llaves»): plantilla .xlsx con hoja de instrucciones
         'llaves' => ImportadorLlaves::class,
+        // Departamentos y puestos (módulo «departamentos»): una fila por puesto
+        'departamentos' => ImportadorDepartamentos::class,
     ];
 
     public function __construct(
@@ -310,6 +312,7 @@ class AdministradorImportaciones
             'puedeEditar' => $importador->actualizable() && $actor->can($importador->modulo().'.editar')];
 
         return $this->tenant->conEmpresa($empresaId, function () use ($actor, $empresaId, $importador, $filas, $existentes, $guardar, &$estado) {
+            $importador->preparar($filas, $guardar ? $existentes : null);
             $resultados = [];
             if (! $guardar) {
                 DB::beginTransaction();
@@ -472,7 +475,8 @@ class AdministradorImportaciones
     {
         return match ($importador->tipo()) {
             'colaboradores' => 'colaboradores', 'personas' => 'personas', 'proveedores' => 'empresas externas',
-            'vehiculos' => 'vehículos', 'estructura' => 'sedes ni zonas', 'llaves' => 'llaves', default => 'zonas y edificios',
+            'vehiculos' => 'vehículos', 'estructura' => 'sedes ni zonas', 'llaves' => 'llaves',
+            'departamentos' => 'departamentos ni puestos', default => 'zonas y edificios',
         };
     }
 

@@ -1,9 +1,9 @@
 ---
 titulo: Importar desde Excel
-modulos: [colaboradores.importar, visitantes.importar, proveedores.importar, vehiculos.importar, espacios.importar, llaves.importar]
+modulos: [colaboradores.importar, visitantes.importar, proveedores.importar, vehiculos.importar, espacios.importar, llaves.importar, departamentos.importar]
 seccion: Primeros pasos
 orden: 45
-resumen: Cargar de una vez colaboradores, personas, empresas externas, vehículos, llaves o zonas y edificios desde un archivo de Excel, revisando antes cómo quedará cada fila.
+resumen: Cargar de una vez colaboradores, departamentos y puestos, personas, empresas externas, vehículos, llaves o zonas y edificios desde un archivo de Excel, revisando antes cómo quedará cada fila.
 ---
 
 # Importar desde Excel
@@ -12,16 +12,17 @@ resumen: Cargar de una vez colaboradores, personas, empresas externas, vehículo
 
 **Antes de empezar:**
 
-- Necesitas que tu rol pueda **Importar** en el módulo (Colaboradores, Padrón de personas, Empresas externas, Padrón vehicular o Zonas y edificios). Si no ves el botón **Importar** en la lista, pide a tu administrador ese permiso.
+- Necesitas que tu rol pueda **Importar** en el módulo (Colaboradores, Departamentos, Padrón de personas, Empresas externas, Padrón vehicular, Zonas y edificios o Catálogo de llaves). Si no ves el botón **Importar** en la lista, pide a tu administrador ese permiso.
 - Para dar de alta registros nuevos tu rol también debe poder **Crear**; para actualizar los que ya existen, **Editar**.
 - Si solo administras algunas sedes, solo puedes importar en tus sedes.
-- Ten listas las **sedes**, y si vas a importar colaboradores, los **departamentos**, **puestos** y **turnos**: el archivo los escribe por su nombre y deben existir antes.
+- Ten listas las **sedes**, y si vas a importar colaboradores, los **departamentos**, **puestos** y **turnos**: el archivo los escribe por su nombre y deben existir antes. Los departamentos y puestos los puedes cargar primero con su propio archivo (ver abajo).
 
 ## Qué puedes importar
 
 | Lista | Dónde está el botón **Importar** | Con qué se reconoce si ya existe |
 |---|---|---|
 | Colaboradores | **Estructura → Colaboradores** | Número de empleado (o el nombre completo de un alta de la caseta por verificar) |
+| Departamentos y puestos | **Estructura → Departamentos** o **Estructura → Puestos** (junto al buscador) | Departamento + puesto (sin importar mayúsculas ni acentos) |
 | Padrón de personas | **Padrones → Padrón de personas** | Folio de identificación (o el nombre completo si no lo trae) |
 | Empresas externas | **Padrones → Empresas externas** | Razón social o nombre comercial |
 | Padrón vehicular | **Padrones → Padrón vehicular** | Placas |
@@ -37,7 +38,7 @@ Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y la
 
 ![Botón Importar en la lista](img/importar-desde-excel/00-boton.png)
 
-3. En **Descarga la plantilla**, toca **Descargar plantilla**. Se descarga un archivo de Excel (CSV) con los encabezados en español y una fila de ejemplo. En el **Catálogo de llaves** la plantilla es un libro de Excel (.xlsx) con una segunda hoja, **Instrucciones**, que dice qué va en cada columna y qué valores acepta.
+3. En **Descarga la plantilla**, toca **Descargar plantilla**. Se descarga un archivo de Excel (CSV) con los encabezados en español y una fila de ejemplo. En **Departamentos y puestos** y en el **Catálogo de llaves** la plantilla es un libro de Excel (.xlsx) con una segunda hoja, **Instrucciones**, que dice qué va en cada columna y qué valores acepta.
 4. Ábrelo en Excel, **borra la fila de ejemplo** y copia tus datos debajo de los encabezados, una fila por registro.
 
 ![Descargar la plantilla y subir el archivo](img/importar-desde-excel/01-plantilla-y-archivo.png)
@@ -89,6 +90,16 @@ Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y la
 | Sede | El nombre o el código de la sede, como en **Estructura → Sedes**. |
 | Departamento, Puesto, Turno | El nombre tal como aparece en **Estructura → Departamentos**, **Puestos** y **Turnos**. |
 | CURP, RFC, NSS, Fecha de nacimiento, Estado de nacimiento, Nacionalidad, Correo personal, Dirección completa | Solo si tu rol ve datos personales. Fecha como día/mes/año (31/12/1990). |
+
+**Departamentos y puestos:** una fila por puesto; el departamento se repite en cada fila y se crea una sola vez.
+
+| Columna | Qué escribir | Ejemplo |
+|---|---|---|
+| Departamento \* | El área. Si ya existe con ese nombre (sin importar mayúsculas ni acentos) se usa el que hay. | Seguridad |
+| Puesto | Un puesto por fila. Vacío = solo el departamento. Si el puesto ya existe se le agrega este departamento, sin quitarle los que tiene. | Agente de seguridad |
+| Sedes del departamento | Nombres o códigos de las sedes separados por «;». Vacío o «Todas» = todas las sedes. Todas las filas del mismo departamento deben decir las mismas sedes o dejar la celda vacía. | Hotel Centro; Hotel Playa |
+
+Al actualizar lo que ya existe solo cambian las sedes del departamento, y solo si la celda trae algo. Ver [Departamentos y puestos](departamentos-y-puestos.md).
 
 **Padrón de personas:** Tipo \* (Visitante, Proveedor o Contratista), Nombre completo \*, Empresa que representa (se liga sola si ya está en Empresas externas; si hay varias parecidas y ninguna se llama exactamente igual, el renglón marca el error para que escribas el nombre exacto), Tipo de identificación (INE, Pasaporte, Licencia de conducir…), Folio de identificación, Teléfono, Categoría (solo visitantes: General, Prospecto de RR. HH. o Familiar) y Motivo de la visita.
 
@@ -166,6 +177,7 @@ Si al revisar un archivo de **colaboradores** hay filas con error porque su depa
 - [Importar estructura](importar-estructura.md)
 - [Configura tu empresa](configura-tu-empresa.md)
 - [Colaboradores](colaboradores.md)
+- [Departamentos y puestos](departamentos-y-puestos.md)
 - [Padrón de personas](personas.md)
 - [Empresas externas](proveedores.md)
 - [Padrón vehicular](vehiculos.md)

@@ -23,7 +23,7 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 | `GET /importaciones/{id}/original` | El archivo tal como se subió | `modulo.importar`; en Colaboradores además `colaboradores.datos_personales` |
 | `GET /importaciones/{id}/resultado` | CSV: columnas del archivo + «resultado» + «detalle» | `modulo.importar` |
 
-`{tipo}`: `colaboradores` (módulo `colaboradores`), `personas` (`visitantes`), `proveedores` (`proveedores`), `vehiculos` (`vehiculos`), `zonas` (`espacios`), `estructura` (`sedes`), `llaves` (`llaves`). Un tipo desconocido responde 404; una importación de otra empresa, 404 (el modelo lleva `PerteneceAEmpresa`); sin el permiso de su módulo, 403.
+`{tipo}`: `colaboradores` (módulo `colaboradores`), `departamentos` (`departamentos`), `personas` (`visitantes`), `proveedores` (`proveedores`), `vehiculos` (`vehiculos`), `zonas` (`espacios`), `estructura` (`sedes`), `llaves` (`llaves`). Un tipo desconocido responde 404; una importación de otra empresa, 404 (el modelo lleva `PerteneceAEmpresa`); sin el permiso de su módulo, 403.
 
 ## Flujo
 
@@ -78,6 +78,25 @@ Tipo `llaves` (`ImportadorLlaves`, módulo `llaves`, permiso `llaves.importar`; 
 - **Horarios**: «Nombre HH:MM-HH:MM» separados por «;» (hasta `MAX_HORARIOS`); falta de nombre o formato = error de la celda; las horas las valida el servicio. «24 horas» = sin horarios (al actualizar, los quita).
 - **Actualizar**: se parte de la llave actual (datos, lugares y horarios) y encima van las celdas con valor (`encima`): una celda vacía no borra. Si cambia el alcance y no vienen lugares, es error («escribe aquí los pisos que abre»). Editable = `idsEnAlcance(llaves.editar)`. **Prestadas (EN USO) y de baja** se actualizan, como en la pantalla (la edición no se bloquea por préstamo ni por baja); importar nunca cambia `activo` ni toca préstamos. La vista previa lo dice en «Ya existe: … (dada de baja)» / «(EN USO: prestada ahora)».
 - **Plantilla .xlsx**: `plantillaXlsx()` ahora vale para cualquier importador (antes solo Estructura): `ImportacionController::libroPlantilla` arma la primera hoja (encabezados + ejemplo con una sede real, la única que lee `LectorArchivo`) y la hoja «Instrucciones» (reglas generales, «Qué va en cada columna» y los renglones del gancho nuevo `Importador::instrucciones()`: valores aceptados, lugares por alcance y las sedes activas). Sin `ZipArchive`, el CSV de siempre.
+
+## Importar departamentos y puestos
+
+Tipo `departamentos` (`ImportadorDepartamentos`, módulo `departamentos`, permiso `departamentos.importar`; migración `2026_12_09_000100_accion_importar_en_departamentos` + `CatalogoSeeder`; los roles con `departamentos.crear` la reciben con el mismo alcance). Botón **Importar** en Estructura → Departamentos y en Estructura → Puestos (los dos al mismo importador, `.acciones-pantalla`, solo con `departamentos.importar`). Pruebas: `tests/Feature/Organizacion/ImportarDepartamentosTest.php`.
+
+- **Mismo servicio** que las pantallas: la alta y edición salieron de los controladores a `App\Services\Organizacion\AdministradorDepartamentos` (`crear/actualizar`: nombre único por empresa sin mayúsculas, `todas_las_sedes` o al menos una sede activa de la empresa, auditoría `departamentos.creado|actualizado`) y `AdministradorPuestos` (nombre único, solo departamentos de la empresa, conserva ligas con departamentos de baja, auditoría `puestos.creado|actualizado`). Los controladores siguen revisando `Gate` y alcance de empresa y llaman al servicio.
+- **Columnas** (una fila por puesto):
+
+| Encabezado | Acepta | Ejemplo |
+|---|---|---|
+| Departamento \* | Nombre; ya existe = `Columna::normalizar` igual (como `FaltantesDeCatalogo`); si hay uno activo y otro de baja con el mismo nombre, el activo | Seguridad |
+| Puesto | Nombre; vacío = solo el departamento | Agente de seguridad |
+| Sedes del departamento | Nombres o códigos separados por «;» (o salto de línea); vacío, «Todas», «Todas las sedes» = todas; sedes de baja o inexistentes = error; nunca se crean | Sede Centro; PLA |
+
+- **Clave**: departamento + puesto normalizados (repetido = error). **Ya existe** = el departamento existe y, si la fila trae puesto, ese puesto ya está ligado a él. Lo demás es **nueva**: `crear()` usa el departamento que hay o lo crea, y crea el puesto ligado o, si ya existe, lo actualiza con sus departamentos de siempre + este (no se quita ninguna liga). El detalle de la vista previa dice qué se crea.
+- **Sedes de un departamento**: `Importador::preparar()` (gancho nuevo, genérico, por omisión vacío; `procesar` lo llama antes de las filas con `existentes` = null en la vista previa) guarda las sedes de la primera fila que las escribe para cada departamento: esas son las de alta, aunque esa fila no sea la primera del departamento. Una fila con otras sedes no vacías = error de la celda «… ya trae otras sedes en la fila N …».
+- **Actualizar** (filas «Ya existe»): solo cambia las sedes del departamento si el archivo las trae y son distintas (si no, no hay evento). En una fila **nueva** cuyo departamento ya existía, las sedes cambian solo si se guardó con «Actualizar» y `departamentos.editar`; si no, el detalle lo avisa. Importar nunca cambia `activo`; a un departamento de baja no se le agregan puestos (error); un puesto de baja sí se liga (se avisa).
+- **Permisos por fila**, todos con alcance de empresa como las pantallas (`Autorizador::alcanceDeEmpresa`): departamento nuevo `departamentos.crear`, puesto nuevo `puestos.crear`, ligar un puesto existente `puestos.editar`, cambiar sedes `departamentos.editar` (`editable()`). `puedeCrear()` = `departamentos.crear` o `puestos.crear`.
+- **No se importa el responsable**: los responsables (titular y suplentes) se configuran en Autorizaciones con reglas de cobertura por sede y permiso `autorizaciones.configurar`; no es un dato del formulario de Departamentos. Se nombran después con **Nombrar responsable**.
 
 ## Agregar otro módulo
 

@@ -91,6 +91,16 @@ abstract class Importador
         return [];
     }
 
+    /**
+     * Se llama una vez antes de recorrer las filas (vista previa: $existentes
+     * null; al guardar: «omitir» o «actualizar»), para reglas que miran todo
+     * el archivo (Departamentos y puestos: las sedes de un departamento que
+     * aparece en varias filas). Por omisión no hace nada.
+     *
+     * @param  list<array{fila: int, valores: array<string, string>}>  $filas
+     */
+    public function preparar(array $filas, ?string $existentes): void {}
+
     /** ¿Tiene «Descargar lo que ya hay» en el mismo formato de la plantilla? */
     public function exportable(): bool
     {
