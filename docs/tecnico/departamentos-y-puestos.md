@@ -31,6 +31,12 @@ Réplica de `modules/departamentos` y `modules/puestos` de SEGCAT. Las pantallas
   - Si alguien con alcance de sede intenta escribir directo a la ruta, recibe 403.
 - Un registro de otra empresa responde 404.
 
+- **Importar** (`departamentos.importar`): botón en las dos pantallas, mismo importador. Ver [importacion.md](importacion.md), «Importar departamentos y puestos».
+
+## Servicios
+
+Alta y edición viven en `App\Services\Organizacion\AdministradorDepartamentos` y `AdministradorPuestos` (validación, transacción y auditoría); los usan los controladores y `ImportadorDepartamentos`. Los controladores conservan `Gate`, el alcance de empresa y los mensajes.
+
 ## Rutas
 
 - `GET|POST /departamentos`, `PUT /departamentos/{id}`, `PATCH /departamentos/{id}/estado`

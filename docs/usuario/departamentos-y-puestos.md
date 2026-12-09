@@ -56,6 +56,41 @@ Un departamento recién creado no tiene quien autorice: su tarjeta lo avisa con 
 
 **Qué debes ver:** «Puesto «…» creado correctamente.» Para encontrar un puesto usa **Buscar puesto o departamento...**.
 
+## Cómo importar departamentos y puestos desde Excel
+
+Para dar de alta muchos departamentos con sus puestos de una vez, en lugar de capturarlos uno por uno. Necesitas que tu rol pueda **Importar** en *Departamentos*; si no ves el botón **Importar**, pide ese permiso a tu administrador. Para dar de alta departamentos necesitas además **Crear** en *Departamentos*; para dar de alta puestos, **Crear** en *Puestos*, y para agregar un departamento a un puesto que ya existe, **Editar** en *Puestos* (todos con alcance de toda la empresa).
+
+1. Entra a **Estructura → Departamentos** y toca **Importar** (junto al buscador). En **Estructura → Puestos** está el mismo botón: lleva al mismo lugar.
+
+![Botón Importar en Departamentos](img/departamentos/9-boton-importar.png)
+
+2. Toca **Descargar plantilla**. Se descarga un libro de Excel con dos hojas: **Departamentos y puestos** (encabezados y una fila de ejemplo) e **Instrucciones** (qué va en cada columna, un ejemplo y tus sedes con su código).
+3. Borra la fila de ejemplo y escribe **una fila por puesto**, repitiendo el departamento en cada fila:
+
+   | Departamento \* | Puesto | Sedes del departamento |
+   |---|---|---|
+   | Seguridad | Agente de seguridad | |
+   | Seguridad | Supervisor de seguridad | |
+   | Recepción | | |
+   | Mantenimiento | Técnico de mantenimiento | Hotel Playa |
+
+   - **Puesto** vacío = solo el departamento, sin puestos.
+   - **Sedes del departamento** vacía o «Todas» = todas las sedes. Para algunas, escribe sus nombres o códigos separados por «;» (`Hotel Centro; Hotel Playa`). Si repites el departamento en otra fila, deja la celda vacía o escribe las mismas sedes.
+4. Sube el archivo en **Sube tu archivo** y toca **Revisar archivo**.
+5. Revisa la vista previa: cada fila sale **Nueva** (con lo que se va a crear, por ejemplo «Se crea el departamento «Seguridad» (todas las sedes); se crea el puesto «Agente de seguridad» en «Seguridad».»), **Ya existe** o **Con error** (la celda que falló dice por qué).
+
+![Vista previa de departamentos y puestos](img/departamentos/10-vista-previa-importar.png)
+
+6. Si hay filas que **Ya existen**, elige **Dejarlos como están** o **Actualizar sus datos con los del archivo**, y toca **Guardar**.
+
+**Qué debes ver:** «Listo: … nuevos.» y el botón **Ir a Departamentos y puestos**. Cada departamento se crea **una sola vez** aunque venga en varias filas, y cada puesto queda ligado a su departamento.
+
+- Un departamento o puesto **ya existe** si se llama igual, sin importar mayúsculas, acentos ni espacios («Ama de Llaves» y «ama de llaves» son el mismo).
+- Si el puesto ya existe ligado a otro departamento (por ejemplo *Supervisor* en *Limpieza*) y lo escribes con *Seguridad*, se le **agrega** *Seguridad*: no pierde *Limpieza*.
+- Una fila **Ya existe** cuando el departamento existe y, si trae puesto, ese puesto ya está ligado a él. **Actualizar** solo cambia las **sedes del departamento**, y solo si la celda trae algo: una celda vacía no borra nada.
+- Importar nunca crea sedes, ni da de baja ni reactiva departamentos o puestos. A un departamento **dado de baja** no se le pueden agregar puestos: reactívalo primero.
+- La lista completa de columnas está en [Importar desde Excel](importar-desde-excel.md).
+
 ## Cómo editar un departamento o un puesto
 
 1. Toca el **lápiz** (Editar) de la ficha.
@@ -93,6 +128,10 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 | Aparece el globo «Completa este campo». | El nombre está vacío. | Escribe el nombre. |
 | No veo **Nuevo Departamento** ni el lápiz. | Tu rol no tiene alcance de empresa. | Pide el cambio a tu administrador. |
 | Un departamento no aparece al dar de alta a un colaborador. | No aplica en la sede elegida o está dado de baja. | Agrégale la sede o reactívalo. |
+| Al importar: «… ya trae otras sedes en la fila 2 (…): todas las filas del mismo departamento deben decir las mismas sedes…» | Escribiste sedes distintas para el mismo departamento en dos filas. | Escribe las mismas sedes en todas sus filas o deja la celda vacía en las demás. |
+| Al importar: «No existe la sede «…» en esta empresa…» | La sede está mal escrita o no existe. | Escríbela como en **Estructura → Sedes** (nombre o código). Las sedes no se crean al importar. |
+| Al importar: «El departamento «…» está dado de baja: reactívalo…» | Quieres agregarle puestos a un departamento de baja. | Reactívalo con la flecha circular y vuelve a subir el archivo. |
+| Al importar: «… no tienes permiso para dar de alta puestos…» o «… pide «Editar» en Puestos…» | Tu rol puede importar pero no crear o editar puestos. | Pide ese permiso a tu administrador (con alcance de toda la empresa). |
 
 ## Preguntas frecuentes
 
@@ -108,6 +147,8 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 
 **¿Dos departamentos pueden llamarse igual?** No dentro de la misma empresa.
 
+**¿Puedo cargar todos mis departamentos y puestos de una vez?** Sí: toca **Importar** en **Estructura → Departamentos** (o en **Puestos**) y llena la plantilla con una fila por puesto. Ver «Cómo importar departamentos y puestos desde Excel» arriba.
+
 **¿Qué hace el responsable de un departamento?** Autoriza las visitas que llegan a la caseta para su departamento y entrevista a los candidatos que Recursos Humanos le canaliza. Se nombra en **Responsables** (desde Departamentos, Recepción → Ajustes o Autorizaciones).
 
 ## Relacionado
@@ -115,3 +156,4 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 - [Colaboradores](colaboradores.md)
 - [Turnos](turnos.md)
 - [Autorizaciones](autorizaciones.md)
+- [Importar desde Excel](importar-desde-excel.md)
