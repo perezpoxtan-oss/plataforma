@@ -313,6 +313,7 @@ Aquí cuidas los datos personales de quien visita tus sedes, publicas tu aviso d
 - Los **candidatos no contratados** tienen su propio plazo (se borran a los 12 meses sin movimiento, con aviso 15 días antes); se cambia en **Candidatos → Documentos y plazos**, con el botón de la misma tarjeta.
 - Los registros de **colaboradores** y de **unidades de emergencia** conservan sus datos; solo pierden las fotos al pasar sus días. Los **accidentes de trabajo** de tus colaboradores tampoco se tocan.
 - En todos los casos el registro se queda (el ticket, la reserva, el vale): solo se quitan los datos de la persona.
+- **Importar desde Excel: borrar el archivo subido a los (días)** — valor original: 90 días. Pasados esos días después de guardar una importación, se borran el archivo que se subió y el detalle de cada fila; queda el resumen y **lo importado no cambia**. Las vistas previas que nadie guardó se descartan a los 7 días. Esto se aplica **siempre**, aunque la casilla «Quitar automáticamente…» esté apagada. Ver [Importar desde Excel](importar-desde-excel.md), «Borrar archivos que ya no ocupas».
 
 ### Cómo publicar una versión nueva del aviso de privacidad
 1. En **Seguridad y privacidad**, tarjeta **Aviso de privacidad**, revisa el texto. Si un aviso amarillo dice que tiene **datos por completar** entre corchetes, pide a tu abogado el texto definitivo.

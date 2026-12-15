@@ -21,7 +21,8 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 | `GET /importaciones/{id}` | Vista previa (filtros `?ver=nuevas|existen|errores`, 200 filas por página) o resultado | `modulo.importar` |
 | `POST /importaciones/{id}/guardar` | Guarda (`existentes=omitir|actualizar`) | `modulo.importar` (+ `crear`/`editar` por fila) |
 | `GET /importaciones/{id}/original` | El archivo tal como se subió | `modulo.importar`; en Colaboradores además `colaboradores.datos_personales` |
-| `GET /importaciones/{id}/resultado` | CSV: columnas del archivo + «resultado» + «detalle» | `modulo.importar` |
+| `GET /importaciones/{id}/resultado` | CSV: columnas del archivo + «resultado» + «detalle» (archivo borrado: regresa a la importación con el aviso) | `modulo.importar` |
+| `POST /importaciones/{id}/baja` | **Dar de baja**: guardada → borra archivo y detalle; vista previa → la descarta | `modulo.importar` |
 
 `{tipo}`: `colaboradores` (módulo `colaboradores`), `departamentos` (`departamentos`), `personas` (`visitantes`), `proveedores` (`proveedores`), `vehiculos` (`vehiculos`), `zonas` (`espacios`), `estructura` (`sedes`), `llaves` (`llaves`). Un tipo desconocido responde 404; una importación de otra empresa, 404 (el modelo lleva `PerteneceAEmpresa`); sin el permiso de su módulo, 403.
 
@@ -31,6 +32,19 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 2. **Vista previa** (`procesar(..., guardar: false)`): cada fila pasa por el **mismo servicio** que el alta manual dentro de `DB::beginTransaction()` … `DB::rollBack()`: nada se guarda en el módulo (ni su auditoría). Así se ven exactamente los errores que daría la pantalla, incluidas las reglas entre filas (la fila 5 ve lo que «creó» la 2). Se guarda en `importaciones.filas` el estado de cada renglón: `nueva`, `existe` (con `actualizable` o `no_actualiza` = por qué no se actualizaría) o `error` (con `errores[columna]` y `mensaje`). Los valores no se copian a la base: se vuelven a leer del archivo al mostrar.
 3. **Guardar** (`aplicar`): marca la importación como `guardando` con un `UPDATE … WHERE estado = 'vista_previa'` (dos clics no guardan dos veces) y repite el proceso de verdad **por lotes de 200 filas en transacción** (`LOTE`); cada fila va en su propio punto de guardado (`DB::transaction` anidada), así una fila con error se deshace sola y no tumba el lote. Estados finales: `creada`, `actualizada`, `omitida`, `error`. Se guarda `resultado`, `resumen`, `existentes` y `aplicada_en`, y se registra **un evento de auditoría por importación** (`{modulo}.importado`, sujeto `Importacion`, con archivo, filas, creadas, actualizadas, omitidas, con error y la opción elegida). Cada alta o cambio deja además su propio evento, como en la pantalla.
 4. **Resultado**: pantalla con conteos y botones **Ir a …**, **Descargar resultado**, **Descargar archivo original** (criterio 5: el aviso verde ofrece el siguiente paso).
+
+## Borrar archivos (Dar de baja y limpieza automática)
+
+Pedido del dueño (15 dic 2026): «los documentos que subí… ¿tenemos manera de eliminarlos si no los ocupamos?». Servicio `App\Services\Importacion\LimpiezaImportaciones`; columnas `archivo_borrado_en` y `archivo_borrado_por` (migración `2026_12_15_000200_archivo_borrado_en_importaciones`, `down()` las quita).
+
+- **Dar de baja una importación guardada** (`darDeBaja`): borra el original del disco `local`, deja `filas` y `resultado` en `NULL` y marca `archivo_borrado_en` / `archivo_borrado_por`. Se conservan tipo, `archivo_nombre`, `total_filas`, `creado_por`, fechas y `resumen` (cuántas creó, actualizó, omitió y con error) para la auditoría. Auditoría `{modulo}.importacion_baja` con archivo, filas, creadas, actualizadas y la fecha en que se guardó. La pantalla de la importación muestra «El archivo y el detalle de cada fila se borraron…» con el resumen; **original** y **resultado** redirigen a ella con `aviso` (nunca 404/500); `show()` no lee el archivo.
+- **Dar de baja una vista previa** (nada guardado): `DELETE … WHERE estado = 'vista_previa'` (si alguien tocó Guardar al mismo tiempo, error «Este archivo se acaba de guardar») y se borra el archivo. Auditoría `{modulo}.importacion_descartada`.
+- Una importación en estado `guardando` no se da de baja. Permiso: el mismo `modulo.importar` del tipo (`buscar()`): otra empresa 404, sin permiso 403. Sin permisos nuevos.
+- **Limpieza automática, sin cron** (`limpiarSiToca`): en la misma petición al abrir `GET /importar/{tipo}` (historial) y al subir (`POST /importar/{tipo}`), a lo mucho una vez por hora por empresa (`Cache::add`, como `MotorRelojes::correrSiToca`); un error se reporta y no tira la pantalla. `limpiar()`: vistas previas con `created_at` de más de `DIAS_VISTA_PREVIA` (7) días se descartan; las guardadas sin `archivo_borrado_en` con `aplicada_en` de más de `diasGuardadas()` días pierden archivo y detalle (`archivo_borrado_por = NULL`). Lotes de `LOTE` (200) por corrida. Un evento por tipo `{modulo}.importacion_limpieza` (sin usuario, sujeto la empresa) con los nombres de archivo. **Nunca** toca lo importado.
+- **Días por empresa**: `ConservacionDatos::DIAS['importaciones_dias']` (90, de 7 a 3650) en Configuración → Seguridad y privacidad, tarjeta «Conservación de datos personales» (campo aparte con su nota). Se aplica siempre, aunque «Quitar automáticamente…» esté apagada (no es la tarea de privacidad). El inventario de datos personales (`importaciones`) apunta a este plazo.
+- **Espacio** (`espacio()`): «Archivos anteriores» muestra cuánto ocupan los archivos de la empresa en `importaciones/{empresa}` (todas las listas, `Storage::files` + `size`) y el detalle por renglón en la base (`SUM(LENGTH(filas)) + SUM(LENGTH(resultado))`), con `Paquetes::legible`.
+- Criterios: el verbo es **Dar de baja** (confirmación con el impacto: qué se borra, que lo importado no cambia y que no se puede deshacer); el aviso verde ofrece **Ir a …** (criterio 5). No deja nada esperando (1 y 3 no aplican).
+- Pruebas: `tests/Feature/Organizacion/ImportacionLimpiezaTest.php` (fechas relativas a una fecha fija con `travelTo`).
 
 ## Reglas por fila
 
@@ -56,7 +70,7 @@ Petición del dueño (prioridad alta antes de Producción): cargar desde archivo
 1. Nada queda esperando a nadie: la importación es inmediata (no aplica campana ni Mis pendientes).
 2. Un dato se captura una vez: el archivo evita recapturar; lo que ya existe se reconoce y se omite o actualiza.
 3. Sin esperas (no aplica).
-4. Verbos: el paso final es **Guardar**. **Importar** (botón de las listas), **Revisar archivo**, **Descargar plantilla / resultado / archivo original**, **Ya terminé** y **Mostrar en Inicio / Ocultar de Inicio** son excepciones aprobadas con la petición del dueño (descargas y navegación, no acciones sobre registros).
+4. Verbos: el paso final es **Guardar**; borrar un archivo es **Dar de baja**. **Importar** (botón de las listas), **Revisar archivo**, **Descargar plantilla / resultado / archivo original**, **Ya terminé** y **Mostrar en Inicio / Ocultar de Inicio** son excepciones aprobadas con la petición del dueño (descargas y navegación, no acciones sobre registros).
 5. El aviso verde ofrece **Ir a …**, **Descargar resultado** e **Importar otro archivo** si hubo errores.
 6. No aplica.
 7. «Qué va en cada columna» va plegado; la pantalla muestra lo común (descargar, subir, revisar).

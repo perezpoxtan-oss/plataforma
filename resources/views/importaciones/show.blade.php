@@ -4,6 +4,7 @@
 
 @php
     $aplicada = $importacion->aplicada();
+    $borrado = $importacion->archivoBorrado();
     $etiquetas = \App\Services\Importacion\AdministradorImportaciones::ETIQUETAS;
     $chips = $aplicada
         ? ['todas' => ['Todas', $importacion->total_filas, ''], 'nuevas' => ['Creadas', $conteo['creada'] ?? 0, 'nueva'], 'existen' => ['Actualizadas u omitidas', ($conteo['actualizada'] ?? 0) + ($conteo['omitida'] ?? 0), 'existe'], 'errores' => ['Con error', $conteo['error'] ?? 0, 'error']]
@@ -127,18 +128,44 @@
             @else
             <p class="small mb-3">{{ $conteo['creada'] ?? 0 }} nuevos · {{ $conteo['actualizada'] ?? 0 }} actualizados · {{ $conteo['omitida'] ?? 0 }} sin cambios (ya existían) · {{ $conteo['error'] ?? 0 }} con error.</p>
             @endif
-            <div class="d-flex flex-wrap gap-2">
+            @if ($borrado)
+                <p class="small mb-3" role="status" id="archivo-borrado"><i class="bi bi-trash3 me-1 text-muted" aria-hidden="true"></i><strong>El archivo y el detalle de cada fila se borraron</strong> el @fecha($importacion->archivo_borrado_en){{ $importacion->borradoPor ? ' (lo dio de baja '.$importacion->borradoPor->name.')' : ' (se borraron solos a los '.$diasGuardadas.' días)' }}.
+                    Ya no se pueden descargar el resultado ni el archivo original; aquí queda el resumen. Lo que se importó sigue igual.</p>
+            @endif
+            <div class="d-flex flex-wrap gap-2 align-items-center">
                 <a href="{{ $importador->rutaLista() }}" class="btn-importar-descarga"><i class="bi bi-arrow-right" aria-hidden="true"></i> Ir a {{ $importador->todoONada() ? 'Zonas y edificios' : $importador->titulo() }}</a>
-                <a href="{{ route('importaciones.resultado', $importacion) }}" class="btn-importar-descarga secundario"><i class="bi bi-download" aria-hidden="true"></i> Descargar resultado</a>
-                @if ($puedeOriginal)
-                    <a href="{{ route('importaciones.original', $importacion) }}" class="btn-importar-descarga secundario"><i class="bi bi-file-earmark" aria-hidden="true"></i> Descargar archivo original</a>
-                @endif
+                @unless ($borrado)
+                    <a href="{{ route('importaciones.resultado', $importacion) }}" class="btn-importar-descarga secundario"><i class="bi bi-download" aria-hidden="true"></i> Descargar resultado</a>
+                    @if ($puedeOriginal)
+                        <a href="{{ route('importaciones.original', $importacion) }}" class="btn-importar-descarga secundario"><i class="bi bi-file-earmark" aria-hidden="true"></i> Descargar archivo original</a>
+                    @endif
+                    <form action="{{ route('importaciones.baja', $importacion) }}" method="POST" class="m-0 ms-md-auto"
+                          data-confirmar="¿Dar de baja el archivo «{{ $importacion->archivo_nombre }}»? Se borran el archivo que subiste y el detalle de cada fila: ya no podrás descargar el resultado ni el original. Lo que se importó no cambia y queda el resumen. No se puede deshacer.">
+                        @csrf
+                        <button type="submit" class="btn btn-link btn-sm text-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Dar de baja el archivo</button>
+                    </form>
+                @endunless
             </div>
+            @unless ($borrado)
+                <p class="small text-muted mt-2 mb-0">El archivo y el detalle de cada fila se borran solos a los {{ $diasGuardadas }} días de guardarlo; el resumen se queda.</p>
+            @endunless
         </section>
     @endif
 
+    @if (! $aplicada)
+        {{-- Pedido del dueño (15 dic 2026): una vista previa que no se va a guardar se descarta --}}
+        <form action="{{ route('importaciones.baja', $importacion) }}" method="POST" class="mb-3 text-end"
+              data-confirmar="¿Dar de baja la vista previa de «{{ $importacion->archivo_nombre }}»? No se guardó nada: se descarta el archivo. No se puede deshacer.">
+            @csrf
+            <span class="small text-muted me-2">¿No lo vas a guardar? Se descarta solo a los {{ \App\Services\Importacion\LimpiezaImportaciones::DIAS_VISTA_PREVIA }} días, o ahora:</span>
+            <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Dar de baja · descartar este archivo</button>
+        </form>
+    @endif
+
     <section class="tarjeta p-0 mb-4" aria-label="Filas del archivo">
-        @if ($filas->isEmpty())
+        @if ($borrado)
+            <p class="text-muted small p-4 m-0">El detalle de cada fila ya no está: se borró junto con el archivo.</p>
+        @elseif ($filas->isEmpty())
             <p class="text-muted small p-4 m-0">No hay filas con este filtro.</p>
         @else
             <div class="table-responsive tabla-importar-contenedor">

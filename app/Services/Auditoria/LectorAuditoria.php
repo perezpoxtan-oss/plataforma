@@ -198,6 +198,8 @@ class LectorAuditoria
         // Fin Mejoras estructura
         // Importar desde Excel y «Configura tu empresa»
         'importado' => 'Importación desde archivo', 'configura_tu_empresa' => 'Cambio de «Configura tu empresa»',
+        'importacion_baja' => 'Baja del archivo de una importación', 'importacion_descartada' => 'Vista previa de importación descartada',
+        'importacion_limpieza' => 'Archivos de importación borrados por antigüedad',
         // Reservas de áreas (docs/tecnico/reservas.md)
         'modificada' => 'Modificación', 'confirmada' => 'Confirmación', 'cambio_pedido' => 'Petición de cambio', 'costo_ajustado' => 'Ajuste de costo',
         'orden_lista' => 'Orden de servicio lista', 'area_reservable' => 'Área marcada como reservable', 'area_no_reservable' => 'Área ya no reservable',
