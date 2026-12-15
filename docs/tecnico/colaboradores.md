@@ -116,7 +116,7 @@ Cuando un guardia necesita registrar a alguien en un formulario (acceso, présta
 
 ## Componentes en `public/js/plataforma.js` (bloque "Colaboradores")
 
-- Filtro de fichas por texto, sede (física o adicional, `data-sedes="1,2"`) y departamento; se recuerda en la pestaña y `?sede=X` manda sobre lo guardado.
+- El buscador y los filtros de la lista ya no filtran en el navegador: son un formulario GET con `data-autoenviar` (bloque «Filtros que se aplican solos»). Ver «Lista por páginas y filtros en el servidor».
 - Combos dependientes en `[data-form-colaborador]`: `[data-colab-sede]` → `[data-colab-depto]` (`data-todas`, `data-sedes`) → `[data-colab-puesto]` (`data-deps`; sin departamentos = universal). Un valor guardado que ya no encaja se deja visible y el servidor avisa, nunca se borra en silencio.
 - `[data-numeros-existentes]` + `[data-aviso-numero]`: aviso en vivo de número repetido (con los números que el usuario ve).
 - `data-url-datos` en el botón de editar: carga los datos personales al abrir.
@@ -130,7 +130,32 @@ Cuando un guardia necesita registrar a alguien en un formulario (acceso, présta
 
 ## Pruebas
 
-`tests/Feature/Organizacion/ColaboradoresTest.php` y `tests/Feature/Organizacion/ColaboradoresProvisionalesTest.php`
+`tests/Feature/Organizacion/ColaboradoresTest.php`, `tests/Feature/Organizacion/ColaboradoresProvisionalesTest.php` y `tests/Feature/Organizacion/ColaboradoresPaginacionTest.php` (páginas, búsqueda, filtros, alcance y exportar).
+
+## Lista por páginas y filtros en el servidor (15/12/2026)
+
+Con ~2,500 colaboradores la pantalla tardaba y pesaba demasiado: `index` traía a todos con `->get()` y la vista pintaba una ficha por persona (≈6 KB de HTML cada una); los filtros los aplicaba `plataforma.js` escondiendo fichas.
+
+- **Página**: `ColaboradorController::POR_PAGINA = 60` (divisible entre 2, 3 y 4 columnas), `paginate()` + `appends()` con los filtros, `links('pagination::bootstrap-5')`. Orden: `colaboradores.id DESC` (como antes). Una página que ya no existe redirige a la última.
+- **Filtros GET** (`FILTROS`): `q` (alias `buscar`, usado por Privacidad), `sede` (física o adicional, `scopeEnSedes`), `depto`, `turno` (id o `sin`), `registro=provisional`. `leerFiltros()` los valida (enteros positivos, texto ≤ 100) y `filtrar()` los aplica; lo usan `index` y `exportar`. Cada palabra de `q` debe aparecer en nombre, apellidos, número (sin «#»), o en el nombre del puesto, departamento, sede o turno (subconsultas `whereIn` por id, con el scope de empresa de cada modelo). `%` y `_` se escapan.
+- **Se recuerdan** en la sesión por empresa (`colaboradores.filtros.{empresa}`), como antes en `sessionStorage`: sin ningún filtro ni `page` en la dirección se usan los guardados; `?limpiar=1` los quita. `?sede=X` (ficha de la sede) y `?registro=provisional` (avisos) siguen funcionando.
+- **Volver a la lista**: `update`, `estado`, `sedes`, `validar`, `fusionar` y `rechazar` regresan a la dirección anterior solo si es la misma lista (mismo esquema, host y ruta) con su página y filtros (`aLaLista()`); cualquier otra, a la lista sin más. `store` va a la primera página (el alta nueva sale primero).
+- **Alcance** intacto: todo parte de `limitar(…, 'colaboradores.ver')->personal()`; un `?sede=` ajeno no abre nada. Botones por ficha: `idsEnAlcance($actor, $permiso, $idsPagina)` revisa solo los ids de la página (antes traía todos los del alcance para cada permiso).
+- **Contadores sobre todo lo que ve**, no sobre la página: «Por verificar (N)» y el aviso de altas de la caseta (`porValidar`, una consulta `count`); departamentos y turnos «que ya tiene alguien» con subconsulta `whereIn(select distinct …)`.
+- **«Es el mismo»** (`validados`): la lista de destinos solo se consulta si en la página hay un alta por verificar que el usuario puede aprobar, con columnas acotadas y el alcance de `colaboradores.aprobar` (el que revisa el servidor al unir).
+- **Catálogos de los diálogos** (alta, edición, verificar) se leen una vez por petición y solo cambian las sedes permitidas.
+- **Exportar a Excel** recibe los mismos filtros en su enlace y exporta todas las coincidencias (tope de 20,000 como antes).
+- `Colaborador::urlLector()` abre la lista ya buscada por número (o nombre) para que la ficha esté en la página.
+- **Índices**: no hizo falta migración. La lista usa `(empresa_id, tipo)` (en InnoDB lleva el `id` y sirve al `ORDER BY id DESC LIMIT 60`), `(empresa_id, sede_id)`, `colaborador_sede.sede_id`, `turno_id`, `(empresa_id, provisional)` y los índices de las llaves foráneas de `departamento_id` y `puesto_id`. La búsqueda `LIKE '%…%'` no puede usar un índice B-tree; con unos miles de filas por empresa el recorrido es de milisegundos.
+
+Medición (SQLite en memoria, 3,000 colaboradores, 4 sedes, 40 departamentos, 240 puestos; mediana de 3):
+
+| Quién | Antes | Después |
+|---|---|---|
+| Administrador (empresa) | 1,980 ms · 56 consultas · 19,012 KB · 3,000 fichas | 73 ms · 47 consultas · 625 KB · 60 fichas |
+| Gerente de una sede | 687 ms · 33 consultas · 5,506 KB · 900 fichas | 74 ms · 24 consultas · 547 KB · 60 fichas |
+
+De los ~620 KB que quedan, ~185 KB son los diálogos de alta, edición y verificar (listas de departamentos y puestos) y no dependen del número de colaboradores.
 
 ## Ronda 6: aviso de duplicado en vivo
 

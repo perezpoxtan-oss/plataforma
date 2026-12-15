@@ -24,8 +24,8 @@ const errorEnDialogo = (url, dialogo, llenar) => async (h) => {
 
 const colaboradores = [
     { archivo: 'colaboradores/1-lista.png', cuenta: 'admin', url: '/colaboradores' },
-    { archivo: 'colaboradores/11-rh-por-validar.png', cuenta: 'rh', url: '/colaboradores', vista: { width: 1366, height: 760 },
-        antes: async (h) => { await h.elegir('[data-filtro-colab="registro"]', 'provisional'); } },
+    // Los filtros de Colaboradores se aplican en el servidor y se recuerdan en la sesión: van en la dirección
+    { archivo: 'colaboradores/11-rh-por-validar.png', cuenta: 'rh', url: '/colaboradores?registro=provisional', vista: { width: 1366, height: 760 } },
     { archivo: 'colaboradores/12-validar.png', cuenta: 'admin', url: '/colaboradores',
         antes: async (h) => { await h.dialogoDe('dialogoValidarColaborador', 'Beto Hernandez'); } },
     { archivo: 'colaboradores/13-es-duplicado.png', cuenta: 'admin', url: '/colaboradores',
@@ -68,6 +68,8 @@ const colaboradores = [
     { archivo: 'colaboradores/6-celular-alta.png', cuenta: 'admin', url: '/colaboradores', vista: 'celular',
         antes: async (h) => { await h.dialogo('dialogoNuevoColaborador'); } },
     { archivo: 'colaboradores/7-noche.png', cuenta: 'admin', url: '/colaboradores', modo: 'noche' },
+    // Al final de las de admin en /colaboradores: deja la búsqueda guardada en su sesión
+    { archivo: 'colaboradores/18-buscar.png', cuenta: 'admin', url: '/colaboradores?q=hern', vista: { width: 1366, height: 700 } },
     { archivo: 'colaboradores/9-caseta-alta-provisional.png', cuenta: 'agente', url: '/accesos', vista: { width: 1366, height: 860 },
         antes: async (h) => { await h.dialogo('dialogoRegistroRapidoColaborador'); }, recorte: D('dialogoRegistroRapidoColaborador') },
 ];
