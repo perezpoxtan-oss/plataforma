@@ -27,12 +27,23 @@ resumen: Directorio del personal de la empresa, sus sedes, lo que registra la ca
 ## Cómo encontrar a un colaborador
 
 1. Entra a **Estructura → Colaboradores**.
-2. Escribe en **Buscar empleado, número o puesto...** el nombre, el número de empleado, el puesto o el departamento.
+2. Escribe en **Buscar empleado, número o puesto...** el nombre, el número de empleado (con o sin «#»), el puesto, el departamento, la sede o el turno. Puedes escribir varias palabras en cualquier orden (por ejemplo «pérez juan»). La lista se actualiza sola cuando dejas de escribir, o al tocar **Enter**.
 3. Si quieres, elige en **Todas las sedes** (incluye a quienes la tienen como sede adicional) y en **Todos los departamentos**.
 4. Con **Todos los turnos** ves solo a quienes trabajan en un turno (por ejemplo **Matutino (07:00–15:00)**), o a quienes aún no tienen uno con **Sin turno**. Este filtro aparece cuando la empresa tiene turnos.
 5. Con **Todos los registros / Por verificar** ves solo los que registró la caseta y faltan por verificar.
+6. Para quitar la búsqueda y los filtros de un jalón toca **Limpiar** (aparece junto al buscador cuando hay alguno).
 
-**Qué debes ver:** las fichas que coinciden, con su número, puesto, departamento, turno (si tiene), sede y si está **ACTIVO**, **DE BAJA** o **POR VERIFICAR**. El filtro se mantiene mientras trabajas.
+![Búsqueda con el total y Limpiar](img/colaboradores/18-buscar.png)
+
+**Qué debes ver:** arriba de las fichas, cuántos colaboradores hay (por ejemplo «2,480 colaboradores» o «12 colaboradores con estos filtros») y las fichas que coinciden, con su número, puesto, departamento, turno (si tiene), sede y si está **ACTIVO**, **DE BAJA** o **POR VERIFICAR**. Primero salen los registrados más recientemente.
+
+La búsqueda y los filtros revisan **a todo tu personal**, no solo lo que se ve en la página. Se conservan mientras trabajas: al editar, dar de baja o volver a la pantalla desde el menú sigues donde estabas.
+
+### Páginas
+
+La lista muestra **60 fichas por página** para que abra rápido aunque tengas miles de colaboradores. Cuando hay más, abajo aparecen los números de página y las flechas **‹ ›**; arriba dice en qué página estás («página 2 de 42»). Si buscas a alguien en particular, es más rápido escribir su nombre o su número que recorrer las páginas.
+
+![Números de página al final de la lista](img/colaboradores/19-paginas.png)
 
 ## Cómo dar de alta a un colaborador
 
@@ -213,7 +224,7 @@ Necesitas que tu rol pueda **Exportar** en *Colaboradores* (si no ves el botón,
 1. Entra a **Estructura → Colaboradores**.
 2. Toca **Exportar a Excel**.
 
-**Qué debes ver:** se descarga un archivo de Excel (CSV) con lo que puedes ver en tus sedes.
+**Qué debes ver:** se descarga un archivo de Excel (CSV) con lo que puedes ver en tus sedes. Si tienes una búsqueda o filtros puestos, el archivo trae **todas** las coincidencias (no solo la página que estás viendo); para sacar a todo tu personal toca antes **Limpiar**.
 
 Los filtros de **departamento** y **turno** solo ofrecen los que se usan en tus sedes. El archivo no lleva datos personales (CURP, RFC, NSS, nacimiento ni domicilio).
 
@@ -242,9 +253,13 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 | Este colaborador ya no está pendiente de verificar. | Otra persona ya lo verificó o lo unió. | Recarga la página. |
 | Elige un colaborador activo y ya validado. | Al unir elegiste uno inválido. | Elige el colaborador correcto. |
 | No veo el apartado **Asignar etiqueta NFC / RFID**. | Tu rol solo consulta colaboradores, o el colaborador está **POR VERIFICAR**. | Pide a quien verifica (Recursos Humanos o el administrador) que lo verifique, o el permiso de editar a tu administrador. |
+| «No hay colaboradores que coincidan con tu búsqueda.» | Ninguno de tu personal tiene esa palabra o esa combinación de filtros. | Revisa lo que escribiste o toca **Limpiar**. |
+| No encuentro a alguien que sé que existe. | Está en otra página, o lo esconde un filtro que dejaste puesto. | Escribe su nombre o número en el buscador; si no aparece, toca **Limpiar**. Si es de una sede que no tienes a cargo, no lo verás. |
 | No veo los datos legales. | Tu rol no tiene el permiso **Datos personales**. | Pídelo a tu administrador si lo necesitas. |
 
 ## Preguntas frecuentes
+
+**¿Por qué ya no veo a todos en una sola página?** Para que la pantalla abra rápido con mucho personal. Usa el buscador o los filtros; el total de arriba siempre cuenta a todos.
 
 **¿Dónde están los documentos que entregó al contratarse?** En su ficha (icono de carpeta en su renglón), pestaña **Expediente**, si tu rol puede ver datos personales.
 

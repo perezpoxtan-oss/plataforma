@@ -21,7 +21,6 @@
         @php
             $dialogo = old('_dialogo');
             $editandoId = is_string($dialogo) && str_starts_with($dialogo, 'editar-') ? (int) substr($dialogo, 7) : null;
-            $porValidar = $colaboradores->where('provisional', true)->whereNull('fusionado_en_id')->where('activo', true)->count();
             // Etiquetas QR imprime colaboradores a quien puede verlos y editarlos (y usar Etiquetas QR)
             $puedeCredencial = auth()->user()?->can('etiquetas_qr.ver') && auth()->user()?->can('colaboradores.editar');
         @endphp
@@ -57,49 +56,55 @@
                 @endcan
                 {{-- C-43 (E-13): «Exportar a Excel» con su permiso, sin datos personales --}}
                 @can('colaboradores.exportar')
-                    <a href="{{ route('colaboradores.exportar') }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>Exportar a Excel</a>
+                    <a href="{{ route('colaboradores.exportar', array_filter($filtros, fn ($v) => $v !== null && $v !== '')) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>Exportar a Excel</a>
                 @endcan
                 @include('importaciones._boton', ['tipo' => 'colaboradores', 'modulo' => 'colaboradores'])
             </div>
         </div>
 
-        <div class="barra-filtros barra-filtros-renglon mb-4">
+        {{-- Rendimiento: el buscador y los filtros se aplican en el servidor (al elegir una opción o al dejar de escribir) y la lista va por páginas --}}
+        <form method="GET" action="{{ route('colaboradores.index') }}" class="barra-filtros barra-filtros-renglon mb-4" role="search" data-autoenviar>
                 @if ($sedesFiltro->count() > 1)
-                    <select class="filtro-select" aria-label="Filtrar por sede" data-filtro-colab="sede">
+                    <select name="sede" class="filtro-select" aria-label="Filtrar por sede" data-filtro-colab="sede">
                         <option value="">Todas las sedes</option>
                         @foreach ($sedesFiltro as $sede)
-                            <option value="{{ $sede->id }}">{{ $sede->nombre }}</option>
+                            <option value="{{ $sede->id }}" @selected($filtros['sede'] === (int) $sede->id)>{{ $sede->nombre }}</option>
                         @endforeach
                     </select>
                 @endif
                 @if ($departamentosFiltro->count() > 1)
-                    <select class="filtro-select" aria-label="Filtrar por departamento" data-filtro-colab="depto">
+                    <select name="depto" class="filtro-select" aria-label="Filtrar por departamento" data-filtro-colab="depto">
                         <option value="">Todos los departamentos</option>
                         @foreach ($departamentosFiltro as $dep)
-                            <option value="{{ $dep->id }}">{{ $dep->nombre }}</option>
+                            <option value="{{ $dep->id }}" @selected($filtros['depto'] === (int) $dep->id)>{{ $dep->nombre }}</option>
                         @endforeach
                     </select>
                 @endif
                 @if ($turnosFiltro->isNotEmpty())
-                    <select class="filtro-select" aria-label="Filtrar por turno" data-filtro-colab="turno">
+                    <select name="turno" class="filtro-select" aria-label="Filtrar por turno" data-filtro-colab="turno">
                         <option value="">Todos los turnos</option>
                         @foreach ($turnosFiltro as $turno)
-                            <option value="{{ $turno->id }}">{{ $turno->nombre }} ({{ $turno->inicio() }}–{{ $turno->fin() }})</option>
+                            <option value="{{ $turno->id }}" @selected($filtros['turno'] === (int) $turno->id)>{{ $turno->nombre }} ({{ $turno->inicio() }}–{{ $turno->fin() }})</option>
                         @endforeach
-                        <option value="sin">Sin turno</option>
+                        <option value="sin" @selected($filtros['turno'] === 'sin')>Sin turno</option>
                     </select>
                 @endif
                 @if ($porValidar > 0 || $puede['aprobar'])
-                    <select class="filtro-select" aria-label="Filtrar por registro" data-filtro-colab="registro">
+                    <select name="registro" class="filtro-select" aria-label="Filtrar por registro" data-filtro-colab="registro">
                         <option value="">Todos los registros</option>
-                        <option value="provisional">Por verificar ({{ $porValidar }})</option>
+                        <option value="provisional" @selected($filtros['registro'] === 'provisional')>Por verificar ({{ $porValidar }})</option>
                     </select>
                 @endif
                 <div class="buscador">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="search" placeholder="Buscar empleado, número o puesto..." aria-label="Buscar colaborador" data-filtro-colab="texto">
+                    <input type="search" name="q" value="{{ $filtros['q'] }}" maxlength="100" placeholder="Buscar empleado, número o puesto..." aria-label="Buscar colaborador" data-filtro-colab="texto">
                 </div>
-        </div>
+                @if ($hayFiltros)
+                    <a href="{{ route('colaboradores.index', ['limpiar' => 1]) }}" class="btn-limpiar-filtros">Limpiar</a>
+                @endif
+        </form>
+
+        <p class="small text-muted mb-2" data-total-colab role="status">{{ $colaboradores->total() === 1 ? '1 colaborador' : number_format($colaboradores->total()).' colaboradores' }}{{ $hayFiltros ? ' con estos filtros' : '' }}@if ($colaboradores->lastPage() > 1) · página {{ $colaboradores->currentPage() }} de {{ $colaboradores->lastPage() }}@endif</p>
 
         <div class="fichas-grid" data-colaboradores>
             @if ($puede['crear'])
@@ -137,8 +142,7 @@
                     $validable = $pendiente && $puede['aprobar'] && ($aprobables === null || in_array($c->id, $aprobables, true));
                 @endphp
                 <div class="ficha-card {{ $c->activo ? '' : 'inactiva' }} {{ $pendiente ? 'ficha-pendiente' : '' }}" id="colaborador-{{ $c->id }}" data-colaborador data-registro="{{ $pendiente ? 'provisional' : 'validado' }}"
-                     data-sedes="{{ $todasSusSedes }}" data-depto="{{ $c->departamento_id }}" data-turno="{{ $c->turno_id ?? 'sin' }}"
-                     data-texto="{{ mb_strtolower($nombreCompleto.' #'.$c->num_empleado.' '.$c->num_empleado.' '.($c->puesto?->nombre ?? '').' '.($c->departamento?->nombre ?? '').' '.($c->sede?->nombre ?? '').' '.($c->turno?->nombre ?? '')) }}">
+                     data-sedes="{{ $todasSusSedes }}" data-depto="{{ $c->departamento_id }}" data-turno="{{ $c->turno_id ?? 'sin' }}">
                     <div>
                         <div class="d-flex align-items-center gap-3 mb-3">
                             <div class="avatar-colaborador" aria-hidden="true">{{ $c->iniciales() }}</div>
@@ -252,16 +256,20 @@
                     </div>
                 </div>
             @empty
-                @unless ($puede['crear'])
+                @if ($hayFiltros)
+                    <div class="sin-resultados" data-sin-resultados-colab>
+                        <i class="bi bi-search d-block mb-2" aria-hidden="true"></i>
+                        <p class="fw-semibold m-0">No hay colaboradores que coincidan con tu búsqueda.</p>
+                    </div>
+                @elseif (! $puede['crear'])
                     <div class="tarjeta estado-vacio"><p class="text-muted small m-0">Todavía no hay colaboradores registrados.</p></div>
-                @endunless
+                @endif
             @endforelse
-
-            <div class="sin-resultados" data-sin-resultados-colab hidden>
-                <i class="bi bi-search d-block mb-2" aria-hidden="true"></i>
-                <p class="fw-semibold m-0">No hay colaboradores que coincidan con tu búsqueda.</p>
-            </div>
         </div>
+
+        @if ($colaboradores->hasPages())
+            <div class="mt-4">{{ $colaboradores->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
+        @endif
 
         {{-- ===== Alta y edición (comparten campos) ===== --}}
         @foreach (['nuevo' => $alta, 'editar' => $edicion] as $modo => $cat)

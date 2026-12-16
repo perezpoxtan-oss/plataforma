@@ -53,7 +53,7 @@ class LectorYVouchersTest extends TestCase
 
         // /e/{codigo} lleva a la pantalla del registro
         // C-44 (Etapa 8): quien registra ingresos ve «Nuevo ingreso»; la ficha sigue a un toque
-        $this->actingAs($admin)->get('/e/'.$ana->codigo_qr)->assertOk()->assertSee('Solo ver la ficha')->assertSee(route('colaboradores.index').'#colaborador-'.$ana->id, false);
+        $this->actingAs($admin)->get('/e/'.$ana->codigo_qr)->assertOk()->assertSee('Solo ver la ficha')->assertSee(e($ana->urlLector()), false);
         $this->actingAs($admin)->get('/e/noexiste12345678')->assertNotFound();
     }
 

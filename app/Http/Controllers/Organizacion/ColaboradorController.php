@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Organizacion;
 use App\Http\Controllers\Controller;
 use App\Models\Colaborador;
 use App\Models\Departamento;
+use App\Models\Puesto;
 use App\Models\Sede;
 use App\Models\Turno;
 use App\Models\User;
@@ -18,6 +19,7 @@ use App\Support\HoraLocal;
 use App\Support\Tenancy\EmpresaDeTrabajo;
 use App\Support\Tenancy\Tenant;
 use App\Support\Terminos;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,13 +47,19 @@ class ColaboradorController extends Controller
         'colaboradores.codigo_qr', 'colaboradores.etiqueta_nfc',
     ];
 
+    /** Fichas por página (divisible entre 2, 3 y 4 columnas). */
+    private const POR_PAGINA = 60;
+
+    /** Parámetros GET del buscador y los filtros de la lista. */
+    private const FILTROS = ['q', 'sede', 'depto', 'turno', 'registro'];
+
     public function __construct(
         private readonly EmpresaDeTrabajo $empresa,
         private readonly Tenant $tenant,
         private readonly AdministradorColaboradores $colaboradores,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         Gate::authorize('colaboradores.ver');
         $actor = $request->user();
@@ -61,18 +69,45 @@ class ColaboradorController extends Controller
             return view('organizacion.colaboradores.index', ['sinEmpresa' => true]);
         }
 
-        return $this->tenant->conEmpresa($empresaId, function () use ($actor) {
-            $lista = $this->colaboradores->limitar(Colaborador::query(), $actor, 'colaboradores.ver')->personal() // C-10: los residentes van en Padrones
+        $filtros = $this->filtrosDeLaLista($request, $empresaId);
+
+        return $this->tenant->conEmpresa($empresaId, function () use ($actor, $filtros) {
+            // Lo que el usuario ve (alcance por sede y solo el personal, C-10: los residentes van en Padrones)
+            $base = fn () => $this->colaboradores->limitar(Colaborador::query(), $actor, 'colaboradores.ver')->personal();
+
+            // Página visible (rendimiento, 15/12/2026): el buscador y los filtros se aplican aquí y solo viaja una página
+            $lista = $this->filtrar($base(), $filtros)
                 ->with(['sede:id,nombre', 'sedesAdicionales:id,nombre', 'departamento:id,nombre', 'puesto:id,nombre', 'turno:id,nombre,hora_inicio,hora_fin', 'fusionadoEn:id,num_empleado,nombre,apellido_paterno,apellido_materno'])
                 ->leftJoin('users as uc', 'uc.id', '=', 'colaboradores.creado_por')
                 ->leftJoin('users as ua', 'ua.id', '=', 'colaboradores.actualizado_por')
                 ->select([...self::COLUMNAS_LISTA, 'uc.name as creado_por_nombre', 'ua.name as actualizado_por_nombre'])
                 ->orderByDesc('colaboradores.id')
-                ->get();
+                ->paginate(self::POR_PAGINA)
+                ->appends(array_filter($filtros, fn ($v) => $v !== null && $v !== ''));
 
+            // Una página que ya no existe (p. ej. después de dar de baja al último de la página): a la última que sí
+            if ($lista->isEmpty() && $lista->currentPage() > 1 && $lista->total() > 0) {
+                return redirect()->to($lista->url($lista->lastPage()));
+            }
+
+            $idsPagina = $lista->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
             $permitidasVer = $this->colaboradores->sedesPermitidas($actor, 'colaboradores.ver');
             $sedesActivas = Sede::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
             $puedeEditar = $actor->can('colaboradores.editar');
+            $puedeAprobar = $actor->can('colaboradores.aprobar');
+            $aprobables = $this->colaboradores->idsEnAlcance($actor, 'colaboradores.aprobar', $idsPagina);
+            // «Es el mismo» solo se ofrece en las altas por verificar: la lista de destinos viaja solo si hay alguna en la página
+            $hayPorVerificar = $puedeAprobar && $lista->getCollection()->contains(fn (Colaborador $c) => $c->provisional && $c->fusionado_en_id === null && $c->activo
+                && ($aprobables === null || in_array($c->id, $aprobables, true)));
+            // Los catálogos de los diálogos (alta, edición, verificar) son los mismos: se leen una vez; solo cambian las sedes permitidas
+            $comunes = null;
+            $catalogos = function (string $permiso) use ($actor, &$comunes): array {
+                $comunes ??= $this->colaboradores->catalogos($actor, $permiso, conTurnos: true);
+
+                return ['sedesPermitidas' => $this->colaboradores->sedesPermitidas($actor, $permiso)] + $comunes;
+            };
+            // Departamentos y turnos que ya tiene alguien de su lista (sin traer la lista)
+            $usados = fn (string $columna) => $base()->whereNotNull("colaboradores.{$columna}")->select("colaboradores.{$columna}")->distinct();
 
             return view('organizacion.colaboradores.index', [
                 'sinEmpresa' => false,
@@ -83,35 +118,44 @@ class ColaboradorController extends Controller
                         ->where('colaboradores.tipo_por_confirmar', true)->where('colaboradores.activo', true)->count()
                     : 0,
                 'colaboradores' => $lista,
+                'filtros' => $filtros,
+                'hayFiltros' => array_filter($filtros, fn ($v) => $v !== null && $v !== '') !== [],
+                // Altas de la caseta por verificar de todo lo que ve (no solo de la página)
+                'porValidar' => $base()->where('colaboradores.provisional', true)->whereNull('colaboradores.fusionado_en_id')
+                    ->where('colaboradores.activo', true)->count(),
                 'sedesFiltro' => $permitidasVer === null ? $sedesActivas : $sedesActivas->whereIn('id', $permitidasVer)->values(),
                 // C-43 (A-18): los filtros ofrecen solo lo que aplica en las sedes que ve (y lo que ya tiene alguien de su lista)
                 'departamentosFiltro' => Departamento::where(fn ($q) => $q->where(fn ($a) => $a->where('activo', true)
                     ->when($permitidasVer !== null, fn ($s) => $s->aplicanEn($permitidasVer)))
-                    ->orWhereIn('id', $lista->pluck('departamento_id')->filter()->unique()->values()))
+                    ->orWhereIn('id', $usados('departamento_id')))
                     ->orderBy('nombre')->get(['id', 'nombre']),
                 // Mapa de procesos: filtro por turno (los activos y los que ya tiene alguien)
                 'turnosFiltro' => Turno::where(fn ($q) => $q->where(fn ($a) => $a->where('activo', true)
                     ->when($permitidasVer !== null, fn ($s) => $s->aplicanEn($permitidasVer)))
-                    ->orWhereIn('id', $lista->pluck('turno_id')->filter()->unique()->values()))
+                    ->orWhereIn('id', $usados('turno_id')))
                     ->orderBy('hora_inicio')->orderBy('nombre')->get(['id', 'nombre', 'hora_inicio', 'hora_fin']),
-                'alta' => $actor->can('colaboradores.crear') ? $this->colaboradores->catalogos($actor, 'colaboradores.crear', conTurnos: true) : null,
-                'edicion' => $puedeEditar ? $this->colaboradores->catalogos($actor, 'colaboradores.editar', conTurnos: true) : null,
-                'editables' => $this->colaboradores->idsEnAlcance($actor, 'colaboradores.editar'),
-                'desactivables' => $this->colaboradores->idsEnAlcance($actor, 'colaboradores.eliminar'),
+                'alta' => $actor->can('colaboradores.crear') ? $catalogos('colaboradores.crear') : null,
+                'edicion' => $puedeEditar ? $catalogos('colaboradores.editar') : null,
+                // Alcance de cada botón, revisado solo para los de la página
+                'editables' => $this->colaboradores->idsEnAlcance($actor, 'colaboradores.editar', $idsPagina),
+                'desactivables' => $this->colaboradores->idsEnAlcance($actor, 'colaboradores.eliminar', $idsPagina),
                 'sedesEditables' => $puedeEditar ? $sedesActivas->when(
                     ($p = $this->colaboradores->sedesPermitidas($actor, 'colaboradores.editar')) !== null,
                     fn ($c) => $c->whereIn('id', $p)->values(),
                 ) : collect(),
-                // Para "Es duplicado de…": colaboradores ya validados y activos
-                'validados' => $actor->can('colaboradores.aprobar')
-                    ? $lista->where('provisional', false)->where('activo', true)->sortBy(fn ($c) => $c->nombreCompleto())->values()
+                // Para "Es duplicado de…": colaboradores ya validados y activos que puede elegir
+                'validados' => $hayPorVerificar
+                    ? $this->colaboradores->limitar(Colaborador::query(), $actor, 'colaboradores.aprobar')->personal()
+                        ->where('colaboradores.provisional', false)->where('colaboradores.activo', true)->with('sede:id,nombre')
+                        ->orderBy('colaboradores.nombre')->orderBy('colaboradores.apellido_paterno')->orderBy('colaboradores.apellido_materno')
+                        ->get(['colaboradores.id', 'colaboradores.sede_id', 'colaboradores.num_empleado', 'colaboradores.nombre', 'colaboradores.apellido_paterno', 'colaboradores.apellido_materno'])
                     : collect(),
-                'aprobables' => $this->colaboradores->idsEnAlcance($actor, 'colaboradores.aprobar'),
-                'validacion' => $actor->can('colaboradores.aprobar') ? $this->colaboradores->catalogos($actor, 'colaboradores.aprobar') : null,
+                'aprobables' => $aprobables,
+                'validacion' => $puedeAprobar ? $catalogos('colaboradores.aprobar') : null,
                 'puede' => [
                     'crear' => $actor->can('colaboradores.crear'),
                     'provisional' => ! $actor->can('colaboradores.crear') && $actor->can('colaboradores.provisional'),
-                    'aprobar' => $actor->can('colaboradores.aprobar'),
+                    'aprobar' => $puedeAprobar,
                     'editar' => $puedeEditar,
                     'estado' => $actor->can('colaboradores.eliminar'),
                     'datos' => $actor->can('colaboradores.datos_personales'),
@@ -122,15 +166,99 @@ class ColaboradorController extends Controller
     }
 
     /**
+     * Buscador y filtros de la lista (por GET). Sin ninguno en la dirección se
+     * usan los últimos que eligió en esta empresa (como antes, al volver a la
+     * pantalla se conservan); «Limpiar» (?limpiar=1) los quita.
+     *
+     * @return array{q: string, sede: ?int, depto: ?int, turno: int|string|null, registro: ?string}
+     */
+    private function filtrosDeLaLista(Request $request, int $empresaId): array
+    {
+        $clave = 'colaboradores.filtros.'.$empresaId;
+        if ($request->boolean('limpiar')) {
+            $request->session()->forget($clave);
+
+            return self::leerFiltros(new Request);
+        }
+
+        $traeFiltros = collect([...self::FILTROS, 'buscar', 'page'])->contains(fn ($f) => $request->query->has($f));
+        if (! $traeFiltros) {
+            $guardados = $request->session()->get($clave);
+
+            return is_array($guardados) ? self::leerFiltros(new Request($guardados)) : self::leerFiltros(new Request);
+        }
+
+        $filtros = self::leerFiltros($request);
+        $request->session()->put($clave, $filtros);
+
+        return $filtros;
+    }
+
+    /**
+     * @return array{q: string, sede: ?int, depto: ?int, turno: int|string|null, registro: ?string}
+     */
+    private static function leerFiltros(Request $request): array
+    {
+        $entero = fn (string $campo) => ($v = filter_var($request->query($campo), FILTER_VALIDATE_INT)) !== false && $v > 0 ? $v : null;
+        // ?buscar= (enlaces de Privacidad) equivale a ?q=
+        $texto = trim((string) preg_replace('/\s+/u', ' ', Entrada::texto($request->query('q', $request->query('buscar', '')))));
+
+        return [
+            'q' => mb_substr($texto, 0, 100),
+            'sede' => $entero('sede'),
+            'depto' => $entero('depto'),
+            'turno' => $request->query('turno') === 'sin' ? 'sin' : $entero('turno'),
+            'registro' => $request->query('registro') === 'provisional' ? 'provisional' : null,
+        ];
+    }
+
+    /**
+     * Aplica el buscador y los filtros (la sede cuenta la física y las adicionales).
+     * Cada palabra debe aparecer en el nombre, los apellidos, el número de
+     * empleado (con o sin «#»), el puesto, el departamento, la sede o el turno.
+     *
+     * @param  Builder<Colaborador>  $consulta
+     * @param  array{q: string, sede: ?int, depto: ?int, turno: int|string|null, registro: ?string}  $filtros
+     * @return Builder<Colaborador>
+     */
+    private function filtrar(Builder $consulta, array $filtros): Builder
+    {
+        $consulta->when($filtros['sede'] !== null, fn ($q) => $q->enSedes([$filtros['sede']]))
+            ->when($filtros['depto'] !== null, fn ($q) => $q->where('colaboradores.departamento_id', $filtros['depto']))
+            ->when($filtros['turno'] === 'sin', fn ($q) => $q->whereNull('colaboradores.turno_id'))
+            ->when(is_int($filtros['turno']), fn ($q) => $q->where('colaboradores.turno_id', $filtros['turno']))
+            ->when($filtros['registro'] === 'provisional', fn ($q) => $q->where('colaboradores.provisional', true)
+                ->whereNull('colaboradores.fusionado_en_id')->where('colaboradores.activo', true));
+
+        foreach (array_filter(explode(' ', mb_strtolower($filtros['q'])), fn ($p) => $p !== '' && $p !== '#') as $palabra) {
+            $palabra = ltrim($palabra, '#');
+            $comodin = '%'.addcslashes($palabra, '%_\\').'%';
+            $porNombre = fn (string $modelo) => $modelo::query()->select('id')->whereRaw('LOWER(nombre) LIKE ?', [$comodin]);
+            $consulta->where(fn ($q) => $q->whereRaw('LOWER(colaboradores.nombre) LIKE ?', [$comodin])
+                ->orWhereRaw('LOWER(colaboradores.apellido_paterno) LIKE ?', [$comodin])
+                ->orWhereRaw('LOWER(colaboradores.apellido_materno) LIKE ?', [$comodin])
+                ->orWhereRaw('LOWER(colaboradores.num_empleado) LIKE ?', [$comodin])
+                ->orWhereIn('colaboradores.puesto_id', $porNombre(Puesto::class))
+                ->orWhereIn('colaboradores.departamento_id', $porNombre(Departamento::class))
+                ->orWhereIn('colaboradores.sede_id', $porNombre(Sede::class))
+                ->orWhereIn('colaboradores.turno_id', $porNombre(Turno::class)));
+        }
+
+        return $consulta;
+    }
+
+    /**
      * C-43 (E-13): «Exportar a Excel» con su permiso (colaboradores.exportar),
-     * en sus sedes y sin datos personales (CURP, RFC, NSS, nacimiento y
+     * en sus sedes, con el buscador y los filtros de la lista, y sin datos personales (CURP, RFC, NSS, nacimiento y
      * domicilio son de Recursos Humanos y no salen aquí).
      */
     public function exportar(Request $request, HoraLocal $hora): StreamedResponse
     {
         Gate::authorize('colaboradores.exportar');
         $empresaId = $this->empresaDeTrabajo($request);
-        $lista = $this->tenant->conEmpresa($empresaId, fn () => $this->colaboradores->limitar(Colaborador::query(), $request->user(), 'colaboradores.exportar')->personal()
+        // Rendimiento (15/12/2026): con el buscador y los filtros de la pantalla (todas las coincidencias, no solo la página)
+        $filtros = self::leerFiltros($request);
+        $lista = $this->tenant->conEmpresa($empresaId, fn () => $this->filtrar($this->colaboradores->limitar(Colaborador::query(), $request->user(), 'colaboradores.exportar')->personal(), $filtros)
             ->with(['sede:id,nombre', 'departamento:id,nombre', 'puesto:id,nombre', 'turno:id,nombre'])->orderBy('colaboradores.apellido_paterno')->orderBy('colaboradores.nombre')
             ->limit(20000)->get());
 
@@ -183,7 +311,7 @@ class ColaboradorController extends Controller
             return $this->colaboradores->actualizar($request->user(), $empresaId, $modelo, $request);
         });
 
-        return redirect()->route('colaboradores.index')->with('ok', "Colaborador «{$modelo->nombreCompleto()}» actualizado correctamente.");
+        return $this->aLaLista()->with('ok', "Colaborador «{$modelo->nombreCompleto()}» actualizado correctamente.");
     }
 
     /**
@@ -210,7 +338,7 @@ class ColaboradorController extends Controller
             return $modelo;
         });
 
-        return redirect()->route('colaboradores.index')->with($activo ? 'ok' : 'aviso', $activo
+        return $this->aLaLista()->with($activo ? 'ok' : 'aviso', $activo
             ? "Colaborador «{$modelo->nombreCompleto()}» reingresado.".($modelo->usuarioDesactivadoPorBaja() ? ' Su cuenta de usuario sigue dada de baja: reactívala en Usuarios si la necesita.' : '')
             : "Colaborador «{$modelo->nombreCompleto()}» dado de baja.".($cuenta ? " También se dio de baja su cuenta de usuario «@{$cuenta->username}»; puedes reactivarla en Usuarios." : '')
                 .($hecho !== [] ? ' Además: '.implode('; ', $hecho).'.' : '').' Puedes reactivarlo con el mismo botón cuando quieras.');
@@ -229,7 +357,7 @@ class ColaboradorController extends Controller
             return $modelo;
         });
 
-        return redirect()->route('colaboradores.index')->with('ok', "Sedes adicionales de «{$modelo->nombreCompleto()}» actualizadas.");
+        return $this->aLaLista()->with('ok', "Sedes adicionales de «{$modelo->nombreCompleto()}» actualizadas.");
     }
 
     /**
@@ -346,7 +474,23 @@ class ColaboradorController extends Controller
     {
         return $request->input('volver') === 'altas'
             ? redirect()->route('altas_por_verificar.index', ['pestana' => 'colaboradores'])
-            : redirect()->route('colaboradores.index');
+            : $this->aLaLista();
+    }
+
+    /**
+     * De vuelta a la lista en la misma página y con los mismos filtros desde
+     * donde se hizo la acción (solo si venía de la lista; si no, a la lista).
+     */
+    private function aLaLista(): RedirectResponse
+    {
+        $lista = route('colaboradores.index');
+        $anterior = url()->previous();
+        $partes = parse_url($anterior);
+        $base = isset($partes['scheme'], $partes['host'])
+            ? $partes['scheme'].'://'.$partes['host'].(isset($partes['port']) ? ':'.$partes['port'] : '').($partes['path'] ?? '')
+            : null;
+
+        return redirect()->to($base === $lista && isset($partes['query']) ? $lista.'?'.$partes['query'] : $lista);
     }
 
     /**
