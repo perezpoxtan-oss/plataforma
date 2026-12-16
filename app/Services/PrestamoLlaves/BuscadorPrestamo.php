@@ -9,10 +9,13 @@ use App\Models\PrestamoLlave;
 use App\Models\Proveedor;
 use App\Models\Sede;
 use App\Models\User;
+use App\Services\Activos\CampanaActivos;
 use App\Support\EstadoActivo;
+use App\Support\HoraLocal;
 use App\Support\Lector\Etiqueta;
 use App\Support\Receptor;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -82,8 +85,10 @@ class BuscadorPrestamo
         $nombresSede = $sedes->pluck('nombre', 'id');
         $variasSedes = $sedes->count() > 1;
         $exactasIds = $exactas->pluck('id')->all();
+        // 16 dic 2026: la llave prestada se recibe en la misma ventana (solo con permiso de recibir en su sede)
+        $recibibles = $this->recibibles($actor, $llaves);
 
-        return $llaves->map(function (Llave $l) use ($vigentes, $nombresSede, $variasSedes, $exactasIds) {
+        return $llaves->map(function (Llave $l) use ($vigentes, $nombresSede, $variasSedes, $exactasIds, $recibibles) {
             $vigente = $vigentes->get($l->id);
             [$estado, $texto] = match (true) {
                 ! $l->activo => ['baja', 'Dada de baja'],
@@ -109,8 +114,61 @@ class BuscadorPrestamo
                 'activo' => (bool) $l->activo,
                 'seleccionable' => $estado === 'disponible',
                 'exacto' => in_array($l->id, $exactasIds, true),
+                // Con permiso de recibir: quién la tiene, desde cuándo y qué dejó (la ventana pasa a «Recibir»)
+                'recibir' => $l->activo && in_array($estado, ['en_uso', 'no_regreso'], true) ? ($recibibles[$l->id] ?? null) : null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Préstamo por recibir de cada llave (en uso, o marcada «No regresó» que
+     * apareció), solo los que el actor puede recibir: mismo alcance que el
+     * botón «Recibir» de la ficha (prestamo_llaves.editar en su sede).
+     *
+     * @param  Collection<int, Llave>  $llaves
+     * @return array<int, array<string, mixed>>
+     */
+    private function recibibles(User $actor, Collection $llaves): array
+    {
+        $ids = $llaves->filter(fn (Llave $l) => $l->activo)->pluck('id');
+        if ($ids->isEmpty() || ! $actor->can('prestamo_llaves.editar')) {
+            return [];
+        }
+        $noRegreso = $llaves->filter(fn (Llave $l) => $l->estado === EstadoActivo::NO_REGRESO)->pluck('id');
+        $prestamos = $this->prestamos->limitar(PrestamoLlave::query(), $actor, 'prestamo_llaves.editar')
+            ->whereIn('prestamos_llaves.llave_id', $ids)->where('prestamos_llaves.anulado', false)
+            ->where(fn (Builder $q) => $q->where('prestamos_llaves.estado', PrestamoLlave::EN_USO)
+                ->orWhere(fn (Builder $n) => $n->where('prestamos_llaves.estado', PrestamoLlave::NO_REGRESO)->whereIn('prestamos_llaves.llave_id', $noRegreso)))
+            ->with('colaborador:id,num_empleado,nombre,apellido_paterno,apellido_materno', 'llave:id,nomenclatura')
+            ->orderByDesc('prestamos_llaves.prestado_en')->orderByDesc('prestamos_llaves.id')->get();
+
+        $hora = app(HoraLocal::class);
+        $hoy = Carbon::now($hora->zona())->format('Y-m-d');
+        $resultado = [];
+        foreach ($prestamos as $p) {
+            if (isset($resultado[$p->llave_id])) {
+                continue; // el más reciente
+            }
+            $esHoy = $hora->formatear($p->prestado_en, 'Y-m-d') === $hoy;
+            $horas = $p->prestado_en ? max(0, $p->prestado_en->diffInMinutes(now())) / 60 : 0;
+            $resultado[(int) $p->llave_id] = [
+                'id' => (int) $p->id,
+                'folio' => $p->folio(),
+                'url' => route('prestamo_llaves.recibir', $p->id),
+                'quien' => $p->nombreReceptor(),
+                'quien_detalle' => $p->colaborador_id !== null
+                    ? 'Colaborador · Núm. '.($p->colaborador?->num_empleado ?? 'provisional')
+                    : (Receptor::TIPOS[$p->receptor_tipo] ?? ''),
+                'desde' => $esHoy ? 'hoy a las '.$hora->formatear($p->prestado_en, 'H:i')
+                    : 'el '.$hora->formatear($p->prestado_en, 'd/m/Y').' a las '.$hora->formatear($p->prestado_en, 'H:i'),
+                'hace' => CampanaActivos::textoHoras($horas),
+                'garantia' => $p->textoGarantia(),
+                'sin_garantia' => $p->tipo_garantia === 'ninguna',
+                'no_regreso' => $p->estado === PrestamoLlave::NO_REGRESO,
+            ];
+        }
+
+        return $resultado;
     }
 
     // -------------------------------------------------------------- Receptores
