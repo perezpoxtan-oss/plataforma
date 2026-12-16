@@ -237,6 +237,8 @@ trait EscenarioAuditoria
                 return 'montajes';
             case 'tema': // Configuración en mosaico (no son de ninguna empresa)
                 return 'caseta';
+            case 'sistema': // Lector NFC para computadora (puente-nfc.md): programa de la plataforma, no de una empresa
+                return 'windows';
             case 'firma':
                 $pase = $this->consulta('pases_salida', $sede)->pluck('id');
 

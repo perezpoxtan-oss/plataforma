@@ -624,6 +624,82 @@ class DesplegarScriptTest extends TestCase
         ];
     }
 
+    // ------------------------------------- lector NFC para computadora (Mi cuenta → Lector NFC para computadora)
+
+    public function test_el_lector_nfc_del_paquete_se_instala_en_storage_privado(): void
+    {
+        $this->publicar('qa', 1101, $this->paquete('v', [], $this->lectorNfc('EXE-1', 'ZIP-1', 'qa-abc1234')));
+        $this->escribir('env_qa.txt', $this->envQa());
+
+        $this->desplegar('qa');
+
+        $dir = $this->home.'/apps/plataforma-qa/shared/storage/app/private/lector-nfc';
+        $this->assertStringContainsString('OK: instalada qa-1101', $this->leer('despliegue_qa_estado.txt'));
+        $this->assertSame('EXE-1', (string) file_get_contents($dir.'/lector-nfc-windows-'.hash('sha256', 'EXE-1').'.exe'));
+        $this->assertSame('ZIP-1', (string) file_get_contents($dir.'/lector-nfc-mac-'.hash('sha256', 'ZIP-1').'.zip'));
+        $json = json_decode((string) file_get_contents($dir.'/lector-nfc.json'), true);
+        $this->assertSame('qa-abc1234', $json['version']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $json['instalado_en']);
+        $this->assertSame('750', $this->permisos('apps/plataforma-qa/shared/storage/app/private/lector-nfc'));
+        $this->assertSame([], glob($this->home.'/qa.vdcp.com.mx/*.exe') ?: []);
+        $this->assertStringContainsString('Lector NFC para computadora instalado: qa-abc1234', $this->leer('apps/plataforma-qa/despliegue.log'));
+
+        // Una versión nueva reemplaza los archivos; un paquete sin lector conserva el anterior
+        $this->publicar('qa', 1102, $this->paquete('v', [], $this->lectorNfc('EXE-2', 'ZIP-2', 'qa-2222222')));
+        $this->desplegar('qa');
+        $this->assertSame([$dir.'/lector-nfc-mac-'.hash('sha256', 'ZIP-2').'.zip', $dir.'/lector-nfc-windows-'.hash('sha256', 'EXE-2').'.exe'], glob($dir.'/lector-nfc-*'));
+        $this->publicar('qa', 1103, $this->paquete('v'));
+        $this->desplegar('qa');
+        $this->assertStringContainsString('OK: instalada qa-1103', $this->leer('despliegue_qa_estado.txt'));
+        $this->assertSame('qa-2222222', json_decode((string) file_get_contents($dir.'/lector-nfc.json'), true)['version']);
+    }
+
+    public function test_lector_nfc_que_no_coincide_o_con_json_peligroso_no_se_instala(): void
+    {
+        $this->escribir('env_qa.txt', $this->envQa());
+        $dir = $this->home.'/apps/plataforma-qa/shared/storage/app/private/lector-nfc';
+        $l = $this->lectorNfc('EXE-BUENO', 'ZIP-BUENO', 'qa-3333333');
+        $l['smart-centinel-lector-nfc-windows.exe'] = 'EXE-CAMBIADO';
+        $this->publicar('qa', 1111, $this->paquete('v', [], $l));
+        $this->desplegar('qa');
+        $this->assertStringContainsString('OK: instalada qa-1111', $this->leer('despliegue_qa_estado.txt'));
+        $this->assertFileDoesNotExist($dir.'/lector-nfc.json');
+        $this->assertStringContainsString('el lector NFC de windows no coincide con su huella', $this->leer('apps/plataforma-qa/despliegue.log'));
+
+        // Nombre de archivo o versión que intentan formar rutas o comandos: se rechazan sin ejecutar nada
+        $pwn = $this->home.'/pwn';
+        $l = $this->lectorNfc('EXE-X', 'ZIP-X', 'qa-4444444');
+        $json = json_decode($l['lector-nfc.json'], true);
+        $json['version'] = '$(touch '.$pwn.')';
+        $l['lector-nfc.json'] = json_encode($json);
+        $this->publicar('qa', 1112, $this->paquete('v', [], $l));
+        $this->desplegar('qa');
+        $l = $this->lectorNfc('EXE-Y', 'ZIP-Y', 'qa-5555555');
+        $json = json_decode($l['lector-nfc.json'], true);
+        $json['archivos']['windows']['archivo'] = '../../../../.env';
+        $json['archivos']['mac']['archivo'] = '$(touch '.$pwn.')';
+        $l['lector-nfc.json'] = json_encode($json);
+        $this->publicar('qa', 1113, $this->paquete('v', [], $l));
+        $this->desplegar('qa');
+        $this->assertFileDoesNotExist($pwn);
+        $this->assertFileDoesNotExist($dir.'/lector-nfc.json');
+        $this->assertStringContainsString('lector-nfc.json del paquete no es valido', $this->leer('apps/plataforma-qa/despliegue.log'));
+    }
+
+    /** @return array<string, string> archivos de lector-nfc/ como los deja la CI (puente-nfc.yml) */
+    private function lectorNfc(string $exe, string $zip, string $version): array
+    {
+        return [
+            'smart-centinel-lector-nfc-windows.exe' => $exe,
+            'smart-centinel-lector-nfc-mac.zip' => $zip,
+            'lector-nfc.json' => json_encode(['version' => $version, 'servidor' => 'qa', 'commit' => str_repeat('a', 40), 'fecha' => '2026-12-16T15:00:00Z',
+                'archivos' => [
+                    'windows' => ['archivo' => 'smart-centinel-lector-nfc-windows.exe', 'sha256' => hash('sha256', $exe), 'tamano' => strlen($exe)],
+                    'mac' => ['archivo' => 'smart-centinel-lector-nfc-mac.zip', 'sha256' => hash('sha256', $zip), 'tamano' => strlen($zip)],
+                ]]),
+        ];
+    }
+
     // ---------------------------------------------------------------- auxiliares
 
     private function desplegar(string $ambiente, ?string $urlSitio = null, array $extra = []): string
@@ -670,13 +746,17 @@ class DesplegarScriptTest extends TestCase
     }
 
     /** @param array<string, string> $appMovil archivos de app-movil/ (la app de Android), si el paquete la trae */
-    private function paquete(string $marca = 'v', array $appMovil = []): string
+    private function paquete(string $marca = 'v', array $appMovil = [], array $lectorNfc = []): string
     {
         $dir = $this->home.'/fuente-'.bin2hex(random_bytes(4));
         mkdir($dir.'/public', 0755, true);
         foreach ($appMovil as $nombre => $contenido) {
             @mkdir($dir.'/app-movil', 0755);
             file_put_contents($dir.'/app-movil/'.$nombre, $contenido);
+        }
+        foreach ($lectorNfc as $nombre => $contenido) {
+            @mkdir($dir.'/lector-nfc', 0755);
+            file_put_contents($dir.'/lector-nfc/'.$nombre, $contenido);
         }
         file_put_contents($dir.'/public/.htaccess', "# {$marca}\n");
         file_put_contents($dir.'/public/index.php', "<?php // {$marca}\n");

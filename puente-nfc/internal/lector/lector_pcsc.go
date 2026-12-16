@@ -5,6 +5,7 @@ package lector
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -34,30 +35,35 @@ func dormir(ctx context.Context, d time.Duration) bool {
 }
 
 func vigilar(ctx context.Context, op Opciones) {
-	var ultimoProblema string
+	// Solo se anota cuando el error cambia: en Windows, sin lectores conectados el
+	// servicio «Tarjeta inteligente» se apaga y cada reintento daría el mismo error.
+	var ultimo string
+	anotar := func(formato string, err error) {
+		if t := fmt.Sprintf(formato, err); t != ultimo {
+			op.Anotar("%s", t)
+			ultimo = t
+		}
+	}
 	for ctx.Err() == nil {
 		c, err := scard.EstablishContext()
 		if err != nil {
-			if p := "El servicio de tarjetas inteligentes no responde"; p != ultimoProblema {
-				op.Anotar("Sin servicio de tarjetas (PC/SC): %v", err)
-				ultimoProblema = p
-			}
+			anotar("Servicio de tarjetas (PC/SC) no disponible: %v", err)
 			op.AlCambiar(nil, "")
 			if !dormir(ctx, reintento) {
 				return
 			}
 			continue
 		}
-		ultimoProblema = ""
 		// Al cerrar el programa, Cancel despierta a GetStatusChange
 		parar := context.AfterFunc(ctx, func() { _ = c.Cancel() })
-		err = sesion(ctx, c, op)
+		err = sesion(ctx, c, op, func() { ultimo = "" })
 		parar()
 		_ = c.Release()
 		if ctx.Err() != nil {
 			return
 		}
-		op.Anotar("Servicio de tarjetas reiniciado: %v", err)
+		anotar("Servicio de tarjetas (PC/SC) reiniciado: %v", err)
+		op.AlCambiar(nil, "")
 		if !dormir(ctx, reintento) {
 			return
 		}
@@ -65,8 +71,14 @@ func vigilar(ctx context.Context, op Opciones) {
 }
 
 // sesion vigila con un contexto PC/SC hasta que falle o se cierre el programa.
-func sesion(ctx context.Context, c *scard.Context, op Opciones) error {
+func sesion(ctx context.Context, c *scard.Context, op Opciones, listo func()) error {
 	estados := map[string]scard.StateFlag{} // último estado visto de cada lector
+	defer func() {
+		// Con otro contexto, cada lector empieza de cero (una tarjeta ya puesta no se escribe)
+		for n := range estados {
+			op.Rebote.Quitar(n)
+		}
+	}()
 	var listos []string
 	avisar := func(nuevos []string) {
 		if !slices.Equal(nuevos, listos) {
@@ -84,7 +96,6 @@ func sesion(ctx context.Context, c *scard.Context, op Opciones) error {
 			op.AlCambiar(slices.Clone(nuevos), "")
 		}
 	}
-	avisar(nil)
 	op.AlCambiar(nil, "")
 
 	for ctx.Err() == nil {
@@ -108,6 +119,9 @@ func sesion(ctx context.Context, c *scard.Context, op Opciones) error {
 			}
 		}
 		avisar(vigentes)
+		if len(vigentes) > 0 {
+			listo() // ya funciona: el siguiente error se vuelve a anotar
+		}
 		if len(vigentes) == 0 {
 			if !dormir(ctx, revision) {
 				return nil

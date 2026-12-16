@@ -25,6 +25,7 @@ use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BajasController;
 use App\Http\Controllers\Cuenta\AppMovilController;
 use App\Http\Controllers\Cuenta\DosPasosController as CuentaDosPasosController;
+use App\Http\Controllers\Cuenta\LectorNfcController;
 use App\Http\Controllers\Cuenta\MiCuentaController;
 use App\Http\Controllers\Cuenta\MiSuscripcionController;
 use App\Http\Controllers\HistorialActivosController;
@@ -146,6 +147,9 @@ Route::middleware('auth')->group(function () {
     // App para tu celular (docs/tecnico/app-movil.md): sin permiso propio, la app es de la plataforma
     Route::get('/mi-cuenta/app', [AppMovilController::class, 'mostrar'])->name('mi-cuenta.app');
     Route::get('/mi-cuenta/app/descargar', [AppMovilController::class, 'descargar'])->middleware('throttle:app-movil-descargar')->name('mi-cuenta.app.descargar');
+    // Lector NFC para computadora (docs/tecnico/puente-nfc.md): igual que la app, sin permiso propio
+    Route::get('/mi-cuenta/lector-nfc/{sistema}', [LectorNfcController::class, 'descargar'])->whereIn('sistema', ['windows', 'mac'])
+        ->middleware('throttle:lector-nfc-descargar')->name('mi-cuenta.lector-nfc.descargar');
 
     // Administración: roles y permisos (cada pantalla exige su "modulo.accion")
     Route::post('/empresa-activa', EmpresaActivaController::class)->name('empresa-activa');

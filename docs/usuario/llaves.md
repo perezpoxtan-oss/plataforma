@@ -132,7 +132,7 @@ Reactivar una llave es lo mismo que marcar **Recuperado** en su voucher: siempre
 
 1. Toca el ícono de **QR** de la ficha. Se abre **Código e identificación** con el QR y la dirección de la llave (botón **Copiar**).
 2. **Imprimir etiqueta** abre la hoja para imprimir esa llave.
-3. En **Asignar etiqueta NFC / RFID** (si puedes editar) acerca la tarjeta o el llavero al lector USB/Bluetooth o al NFC del celular Android, o escribe su número, y toca **Guardar etiqueta**.
+3. En **Asignar etiqueta NFC / RFID** (si puedes editar) acerca la tarjeta o el llavero al lector USB/Bluetooth (un lector NFC USB necesita el [Lector NFC para computadora](lector-nfc-computadora.md)) o al NFC del celular Android, o escribe su número, y toca **Guardar etiqueta**.
 
 ![Código e identificación](img/llaves/13-identificacion.png)
 
@@ -237,3 +237,4 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 - [Zonas y edificios](zonas-y-areas.md)
 - [Etiquetas QR](etiquetas-qr.md)
 - [Importar desde Excel](importar-desde-excel.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)

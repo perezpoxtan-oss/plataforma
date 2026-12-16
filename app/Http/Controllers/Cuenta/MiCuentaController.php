@@ -9,11 +9,13 @@ use App\Models\User;
 use App\Models\UsuarioRol;
 use App\Rules\ContrasenaSegura;
 use App\Services\AppMovil\ApkInstalada;
+use App\Services\AppMovil\LectorNfcInstalado;
 use App\Services\Autorizaciones\Delegaciones;
 use App\Services\Candidatos\CambioNoPermitido;
 use App\Services\Cuenta\CuentaPropia;
 use App\Services\DosPasos\VerificacionDosPasos;
 use App\Services\Notificaciones\PreferenciasAvisos;
+use App\Support\AppMovil;
 use App\Support\HoraLocal;
 use App\Support\Tenancy\Tenant;
 use Illuminate\Http\RedirectResponse;
@@ -56,6 +58,9 @@ class MiCuentaController extends Controller
             'debeCambiar' => (bool) $usuario->debe_cambiar_contrasena,
             // App para tu celular: la app de Android de esta versión (null si no trae)
             'appMovil' => app(ApkInstalada::class)->actual(),
+            // Lector NFC para computadora (programa puente de Windows y Mac); no se ofrece dentro de la app de Android
+            'lectorNfc' => AppMovil::es($request) ? null : app(LectorNfcInstalado::class)->actual(),
+            'verLectorNfc' => ! AppMovil::es($request),
             // Mejoras estructura (ADR-0016): «Mis avisos»
             'opcionesAvisos' => $usuario->empresa_id === null ? ['campana' => [], 'correo' => []]
                 : $this->tenant->conEmpresa((int) $usuario->empresa_id, fn () => $this->preferencias->opciones($usuario)),

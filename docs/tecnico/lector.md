@@ -13,6 +13,7 @@ Decisión y razones: [ADR-0005](../decisiones/ADR-0005-lector-universal-nfc-rfid
 | Tipos registrados | `config/lector.php` |
 | Endpoints | `app/Http/Controllers/LectorController.php` |
 | Componente | `resources/views/componentes/lector.blade.php` + bloque "Lector universal" en `public/js/plataforma.js` |
+| Lectores NFC USB en la computadora (PC/SC, p. ej. ACS ACR1252U) | Programa puente de Windows y Mac (`puente-nfc/`): lee el UID con `FF CA 00 00 00` y lo escribe como teclado + Enter; la plataforma no cambia. Ver [puente-nfc.md](puente-nfc.md) |
 | NFC dentro de la app de Android | `public/js/nfc-app.js` (`NDEFReader` sobre el plugin nativo `LectorNfc`; solo con el user-agent de la app). Ver [app-movil.md → NFC en la app](app-movil.md#nfc-en-la-app) |
 | Lectura de QR sin `BarcodeDetector` | `public/vendor/jsqr/jsQR.js` (jsQR 1.4.0, Apache-2.0; se carga solo al abrir la cámara) |
 | Bajas con voucher | `app/Services/Inventarios/Vouchers.php`, `app/Models/VoucherReposicion.php` |
