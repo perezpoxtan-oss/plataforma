@@ -115,7 +115,7 @@ final class InventarioDatosPersonales
         'equipos_responsiva' => ['trato' => 'laboral', 'columnas' => ['faltante_reportado_en', 'faltante_reportado_por', 'faltante_nota'],
             'conservacion' => 'Cuenta del personal que reportó el faltante y su nota: se conserva con la responsiva. '.self::LABORAL],
         'importaciones' => ['trato' => 'laboral', 'columnas' => ['archivo_nombre'],
-            'conservacion' => 'Archivo de importación de colaboradores y padrones: se conserva para revisar lo importado; lo importado vive en su padrón, que sí alcanza ARCO.'],
+            'conservacion' => 'importaciones_dias (el archivo subido y el detalle de cada fila se borran a los días de la empresa, 90 por omisión; las vistas previas sin guardar a los 7; se puede dar de baja antes. Quedan el nombre del archivo y el resumen; lo importado vive en su padrón, que sí alcanza ARCO).'],
 
         // ------------------------------------------------ Cuentas y seguridad
         'users' => ['trato' => 'cuenta', 'columnas' => ['name', 'email'], 'conservacion' => 'Cuenta vigente: se da de baja en Usuarios.'],

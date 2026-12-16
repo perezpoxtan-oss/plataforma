@@ -866,6 +866,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/importaciones/{importacion}/crear-faltantes', 'crearFaltantes')->whereNumber('importacion')->name('importaciones.crear-faltantes');
         Route::get('/importaciones/{importacion}/original', 'original')->whereNumber('importacion')->name('importaciones.original');
         Route::get('/importaciones/{importacion}/resultado', 'resultado')->whereNumber('importacion')->name('importaciones.resultado');
+        Route::post('/importaciones/{importacion}/baja', 'darDeBaja')->whereNumber('importacion')->name('importaciones.baja');
     });
     Route::put('/configura-tu-empresa', 'App\Http\Controllers\AsistenteArranqueController')->name('asistente.visibilidad');
     // Fin Importar desde Excel
