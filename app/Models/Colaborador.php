@@ -220,6 +220,7 @@ class Colaborador extends Model implements Identificable
             return route('residentes.index').'#residente-'.$this->id;
         }
 
-        return route('colaboradores.index').'#colaborador-'.$this->id;
+        // La lista va por páginas: se abre ya buscada para que su ficha esté a la vista
+        return route('colaboradores.index', ['q' => $this->num_empleado ?: $this->nombreCompleto()]).'#colaborador-'.$this->id;
     }
 }

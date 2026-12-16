@@ -24,8 +24,8 @@ const errorEnDialogo = (url, dialogo, llenar) => async (h) => {
 
 const colaboradores = [
     { archivo: 'colaboradores/1-lista.png', cuenta: 'admin', url: '/colaboradores' },
-    { archivo: 'colaboradores/11-rh-por-validar.png', cuenta: 'rh', url: '/colaboradores', vista: { width: 1366, height: 760 },
-        antes: async (h) => { await h.elegir('[data-filtro-colab="registro"]', 'provisional'); } },
+    // Los filtros de Colaboradores se aplican en el servidor y se recuerdan en la sesión: van en la dirección
+    { archivo: 'colaboradores/11-rh-por-validar.png', cuenta: 'rh', url: '/colaboradores?registro=provisional', vista: { width: 1366, height: 760 } },
     { archivo: 'colaboradores/12-validar.png', cuenta: 'admin', url: '/colaboradores',
         antes: async (h) => { await h.dialogoDe('dialogoValidarColaborador', 'Beto Hernandez'); } },
     { archivo: 'colaboradores/13-es-duplicado.png', cuenta: 'admin', url: '/colaboradores',
@@ -68,6 +68,8 @@ const colaboradores = [
     { archivo: 'colaboradores/6-celular-alta.png', cuenta: 'admin', url: '/colaboradores', vista: 'celular',
         antes: async (h) => { await h.dialogo('dialogoNuevoColaborador'); } },
     { archivo: 'colaboradores/7-noche.png', cuenta: 'admin', url: '/colaboradores', modo: 'noche' },
+    // Al final de las de admin en /colaboradores: deja la búsqueda guardada en su sesión
+    { archivo: 'colaboradores/18-buscar.png', cuenta: 'admin', url: '/colaboradores?q=hern', vista: { width: 1366, height: 700 } },
     { archivo: 'colaboradores/9-caseta-alta-provisional.png', cuenta: 'agente', url: '/accesos', vista: { width: 1366, height: 860 },
         antes: async (h) => { await h.dialogo('dialogoRegistroRapidoColaborador'); }, recorte: D('dialogoRegistroRapidoColaborador') },
 ];
@@ -1270,6 +1272,15 @@ const importar = [
             await h.p.setInputFiles('input[type=file]', ARCH + 'colaboradores.csv'); await Promise.all([h.p.waitForNavigation(), h.p.locator('main form [type=submit]').filter({ visible: true }).first().click()]); await h.listo();
             await Promise.all([h.p.waitForNavigation({ timeout: 180000 }), h.p.locator('form[action$="/guardar"] [type=submit]').first().click()]); await h.listo();
         } },
+    // Borrar archivos que ya no ocupas (después de 03-resultado: ya hay una importación guardada)
+    { archivo: 'importar-desde-excel/04-archivos-anteriores.png', cuenta: 'rh', url: '/importar/colaboradores', vista: { width: 1366, height: 900 },
+        recorte: '[aria-labelledby="t-anteriores"]' },
+    { archivo: 'importar-desde-excel/05-archivo-borrado.png', cuenta: 'rh', url: '/importar/colaboradores', vista: { width: 1366, height: 900 },
+        antes: async (h) => {
+            // Dar de baja la guardada más reciente (sin la ventana de confirmación) y abrirla
+            await Promise.all([h.p.waitForNavigation(), h.p.evaluate(() => [...document.querySelectorAll('form[action$="/baja"]')][0].submit())]); await h.listo();
+            await Promise.all([h.p.waitForNavigation(), h.p.locator('[aria-labelledby="t-anteriores"] a', { hasText: 'Ver' }).first().click()]); await h.listo();
+        }, recorte: '[aria-labelledby="t-resultado"]' },
     { archivo: 'importar-estructura/00-boton.png', cuenta: 'laguna', url: '/sedes', vista: { width: 1280, height: 868 } },
     { archivo: 'importar-estructura/01-pantalla.png', cuenta: 'laguna', url: '/importar/estructura', vista: { width: 1280, height: 868 }, recorte: 'completa' },
     { archivo: 'importar-estructura/03-con-errores.png', cuenta: 'laguna', url: '/importar/estructura', vista: { width: 1280, height: 868 },

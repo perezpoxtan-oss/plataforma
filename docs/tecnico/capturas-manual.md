@@ -56,4 +56,5 @@ que haya datos que lo reproduzcan):
 - `altas-por-verificar/30-campana-alta-por-verificar.png` y `31-campana-alta-rechazada.png`: avisos de la campana que solo existen después de que la caseta da un alta y alguien la rechaza.
 - `pases-salida/circuito-paso-jefe.png`: el aviso solo sale si el circuito **no** tiene el paso del jefe del departamento (el de ejemplo sí lo tiene).
 - `suscripciones/usar-asistencia.png`: el interruptor «Usar Asistencia» solo aparece en un plan que la incluye apagada (Corporativo); ningún cliente de ejemplo lo tiene.
+- `colaboradores/19-paginas.png`: los números de página solo salen con más de 60 colaboradores (los datos de ejemplo traen 18). Se tomó sobre la base preparada agregando 130 colaboradores genéricos a la primera empresa.
 - `traslado/2-avance.png`: el avance de un paquete de traslado mientras se genera.

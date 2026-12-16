@@ -127,10 +127,13 @@ class AdministradorColaboradores
 
     /**
      * Ids dentro del alcance de un permiso; null = todos los visibles.
+     * $soloEstos: revisa solo esos ids (la página visible de una lista) en vez
+     * de traer todos los del alcance.
      *
+     * @param  list<int>|null  $soloEstos
      * @return list<int>|null
      */
-    public function idsEnAlcance(User $actor, string $permiso): ?array
+    public function idsEnAlcance(User $actor, string $permiso, ?array $soloEstos = null): ?array
     {
         if (! $actor->can($permiso)) {
             return [];
@@ -144,7 +147,13 @@ class AdministradorColaboradores
             return null;
         }
 
-        return $this->limitar(Colaborador::query(), $actor, $permiso)->pluck('colaboradores.id')->map(fn ($id) => (int) $id)->all();
+        if ($soloEstos === []) {
+            return [];
+        }
+
+        return $this->limitar(Colaborador::query(), $actor, $permiso)
+            ->when($soloEstos !== null, fn ($q) => $q->whereIn('colaboradores.id', $soloEstos))
+            ->pluck('colaboradores.id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**

@@ -75,7 +75,14 @@ class ConservacionDatos
         'transporte_dias' => ['Transporte: firma del taxista en los vales', 1825, 365, 3650],
         // Asistencia (ADR-0024): la nota de las justificaciones (el día y el motivo quedan como constancia laboral)
         'asistencia_dias' => ['Asistencia: notas de las justificaciones de faltas y retardos', 1825, 365, 3650],
+        // Importar desde Excel (docs/tecnico/importacion.md, «Borrar archivos»): el archivo subido y el detalle
+        // por renglón de las importaciones guardadas. Lo borra LimpiezaImportaciones, no la tarea de cada noche:
+        // corre siempre, aunque «Quitar automáticamente…» esté apagada (lo importado no se toca).
+        'importaciones_dias' => ['Importar desde Excel: archivo subido y detalle de cada fila', 90, 7, 3650],
     ];
+
+    /** Plazos que una petición puede no traer (un formulario anterior): se conservan los guardados. */
+    public const OPCIONALES = [...self::AMPLIADOS, 'importaciones_dias'];
 
     /** Plazos que llegaron con C-37: en las empresas que ya existían se aplican cuando el administrador los confirma. */
     public const AMPLIADOS = ['lost_found_dias', 'incidentes_dias', 'reservas_dias', 'transporte_dias', 'asistencia_dias'];
@@ -126,7 +133,7 @@ class ConservacionDatos
         $mensajes = ['arco_recordar_dias.*' => '«Recordar cuando falten…» va de 1 a 15 días hábiles.'];
         foreach (self::DIAS as $clave => [$etiqueta, , $min, $max]) {
             // Los plazos de C-37 son opcionales en la petición (un formulario anterior no los trae: se conservan)
-            $reglas[$clave] = [in_array($clave, self::AMPLIADOS, true) ? 'nullable' : 'required', 'integer', "min:{$min}", "max:{$max}"];
+            $reglas[$clave] = [in_array($clave, self::OPCIONALES, true) ? 'nullable' : 'required', 'integer', "min:{$min}", "max:{$max}"];
             $mensajes["{$clave}.*"] = "«{$etiqueta}» va de {$min} a {$max} días.";
         }
         $d = Validator::make($entrada, $reglas, $mensajes)->validate();

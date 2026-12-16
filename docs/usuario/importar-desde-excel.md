@@ -78,6 +78,37 @@ Para cargar **sedes completas** (la sede con sus zonas, pisos, habitaciones y la
 
 **Qué debes ver:** el archivo se descarga y abre en Excel. En Colaboradores, si tu rol no ve datos personales, el CURP, RFC y NSS salen ocultos y no puedes bajar el archivo original.
 
+## Borrar archivos que ya no ocupas
+
+Cada archivo que subes se guarda para que puedas ver su vista previa y descargar el resultado o el original. Cuando ya no lo ocupas, puedes borrarlo para no ocupar espacio. **Lo que importaste no cambia:** tus colaboradores, departamentos, padrones o zonas se quedan como están.
+
+1. Entra a **Importar** en la lista (por ejemplo **Estructura → Colaboradores → Importar**).
+2. Abajo, en **Archivos anteriores**, mira cuánto ocupan: «Los archivos que tu empresa ha subido para importar ocupan …».
+3. En el archivo que ya no ocupas, toca **Dar de baja** (también está en la pantalla del archivo: **Dar de baja el archivo** en el resultado, o **Dar de baja · descartar este archivo** en la vista previa).
+4. Lee el aviso y confirma.
+
+![Archivos anteriores con cuánto ocupan y el botón Dar de baja](img/importar-desde-excel/04-archivos-anteriores.png)
+
+**Qué debes ver:**
+
+- Si el archivo **ya se había guardado**: «Listo: se borró el archivo … y el detalle de cada fila. Lo que se importó sigue igual.» En **Archivos anteriores** queda con «Archivo borrado el …», quién lo subió y su resumen (cuántos nuevos, actualizados, sin cambios y con error). Al abrirlo dice que el archivo y el detalle se borraron; ya no se puede descargar el resultado ni el original.
+- Si era una **vista previa** (no se había guardado nada): «Listo: se descartó …» y el archivo desaparece de la lista.
+
+![Importación con el archivo borrado: queda el resumen](img/importar-desde-excel/05-archivo-borrado.png)
+
+> No se puede deshacer. Si después necesitas el resultado, descárgalo **antes** de dar de baja el archivo.
+
+### Cuándo se borran solos
+
+No tienes que hacer nada: cuando alguien abre **Importar** o sube otro archivo, la plataforma revisa y borra lo que ya pasó su tiempo.
+
+| Qué | Cuándo se borra | Qué queda |
+|---|---|---|
+| Una vista previa que nadie guardó | A los **7 días** de subirla | Nada (se descarta) |
+| Un archivo que sí se guardó | A los **90 días** de guardarlo (tu administrador puede cambiarlo) | El resumen: archivo, quién, cuándo y cuántos se crearon y actualizaron |
+
+Los días de los archivos guardados se cambian en **Configuración → Seguridad y privacidad**, tarjeta **Conservación de datos personales**, campo **Importar desde Excel: borrar el archivo subido a los (días)** (de 7 a 3650). Se aplica siempre, aunque la casilla «Quitar automáticamente los datos que pasaron sus días» esté apagada. Cada borrado queda en la **Bitácora de auditoría**.
+
 ## Hoja de instrucciones: qué va en cada columna
 
 **Colaboradores**
@@ -154,6 +185,8 @@ Si al revisar un archivo de **colaboradores** hay filas con error porque su depa
 | «No tienes permiso para dar de alta…» | Tu rol puede importar pero no crear. | Pide a tu administrador el permiso «Crear» del módulo. |
 | La opción «Actualizar sus datos…» está gris | Tu rol no puede editar ese módulo. | Guarda con «Dejarlos como están» o pide el permiso «Editar». |
 | «Este archivo ya se guardó…» | Tocaste **Guardar** dos veces. | Revisa el resultado: ya se guardó una vez. |
+| «El archivo de esta importación ya se borró: no hay archivo ni resultado que descargar…» | Alguien le dio de baja al archivo o pasó su tiempo y se borró solo. | El resumen sigue en la pantalla; lo importado está en su lista. Si necesitas el detalle, vuelve a subir tu archivo. |
+| «Este archivo se acaba de guardar…» al dar de baja una vista previa | Alguien tocó **Guardar** al mismo tiempo. | Revisa el resultado; si ya no lo ocupas, dale de baja desde ahí. |
 | «Tu suscripción está suspendida; tienes acceso de solo consulta…» | La plataforma está en solo consulta. | Puedes descargar plantillas y ver resultados, pero no importar; contacta a quien te vende la plataforma. |
 
 ## Preguntas frecuentes
@@ -170,7 +203,11 @@ Si al revisar un archivo de **colaboradores** hay filas con error porque su depa
 
 **¿Mi Excel guarda los acentos raros?** La plataforma entiende el CSV que guarda Excel en español y también el «CSV UTF-8»; los acentos y la ñ se respetan.
 
-**¿Queda registro de quién importó?** Sí. Cada archivo guardado deja un registro en la Bitácora de auditoría con el nombre del archivo y cuántos registros se crearon, actualizaron u omitieron, y el archivo original se conserva para descargarlo después.
+**¿Queda registro de quién importó?** Sí. Cada archivo guardado deja un registro en la Bitácora de auditoría con el nombre del archivo y cuántos registros se crearon, actualizaron u omitieron. El archivo original se conserva para descargarlo después hasta que le das de baja o pasan sus días (90 si tu administrador no los cambió).
+
+**Si doy de baja un archivo, ¿se borran los colaboradores que importé?** No. Solo se borra el archivo que subiste y el detalle de cada fila. Para dar de baja a un colaborador o un registro, hazlo en su lista.
+
+**¿Quién puede dar de baja un archivo?** Quien puede **Importar** en esa lista. No hace falta ser quien lo subió.
 
 ## Relacionado
 

@@ -742,38 +742,8 @@ document.addEventListener('click', function (e) {
 
     function lista(texto) { return (texto || '').split(',').filter(Boolean); }
 
-    /* ---------- Filtro de fichas: texto, sede (física o adicional) y departamento ---------- */
-    var CLAVE_FILTRO = 'plataforma_filtro_colaboradores';
-
-    function filtrarColaboradores() {
-        var cont = document.querySelector('[data-colaboradores]');
-        if (!cont) { return; }
-        var valor = function (tipo) { var el = document.querySelector('[data-filtro-colab="' + tipo + '"]'); return el ? el.value : ''; };
-        var texto = valor('texto').toLowerCase().trim();
-        var sede = valor('sede');
-        var depto = valor('depto');
-        var registro = valor('registro');
-        var turno = valor('turno');
-        var fichas = cont.querySelectorAll('[data-colaborador]');
-        var visibles = 0;
-
-        fichas.forEach(function (f) {
-            var ok = (texto === '' || (f.dataset.texto || '').indexOf(texto) !== -1)
-                && (sede === '' || lista(f.dataset.sedes).indexOf(sede) !== -1)
-                && (depto === '' || f.dataset.depto === depto)
-                && (registro === '' || f.dataset.registro === registro)
-                && (turno === '' || f.dataset.turno === turno);
-            f.style.display = ok ? '' : 'none';
-            if (ok) { visibles++; }
-        });
-
-        var vacio = cont.querySelector('[data-sin-resultados-colab]');
-        if (vacio) { vacio.hidden = visibles !== 0 || fichas.length === 0; }
-        try { sessionStorage.setItem(CLAVE_FILTRO, JSON.stringify({ texto: valor('texto'), sede: sede, depto: depto, turno: turno })); } catch (e) { /* sin almacenamiento */ }
-    }
-
-    document.addEventListener('input', function (e) { if (e.target.matches('[data-filtro-colab]')) { filtrarColaboradores(); } });
-    document.addEventListener('change', function (e) { if (e.target.matches('[data-filtro-colab]')) { filtrarColaboradores(); } });
+    /* Filtro de fichas: el buscador y las listas de Colaboradores se aplican en el
+       servidor (formulario GET con data-autoenviar, ver «Filtros que se aplican solos»). */
 
     /* ---------- Combos dependientes ---------- */
     function mostrarOpcion(opcion, visible) {
@@ -1128,28 +1098,6 @@ document.addEventListener('click', function (e) {
         });
         document.querySelectorAll('[data-campo-colaborador]').forEach(function (c) { if (c.form) { mostrarVinculo(c.form); } });
 
-        if (!document.querySelector('[data-colaboradores]')) { return; }
-        // ?sede=X (desde la ficha de una sede) manda sobre el filtro guardado
-        var sedeUrl = new URLSearchParams(window.location.search).get('sede');
-        var selSede = document.querySelector('[data-filtro-colab="sede"]');
-        try {
-            var g = JSON.parse(sessionStorage.getItem(CLAVE_FILTRO) || 'null');
-            if (g && !sedeUrl) {
-                var t = document.querySelector('[data-filtro-colab="texto"]');
-                var dep = document.querySelector('[data-filtro-colab="depto"]');
-                var selTurno = document.querySelector('[data-filtro-colab="turno"]');
-                if (t && g.texto) { t.value = g.texto; }
-                if (selTurno && g.turno && selTurno.querySelector('option[value="' + String(g.turno).replace(/[^0-9a-z]/g, '') + '"]')) { selTurno.value = g.turno; }
-                if (selSede && g.sede) { selSede.value = g.sede; }
-                if (dep && g.depto) { dep.value = g.depto; }
-            }
-        } catch (x) { /* valor guardado dañado: se ignora */ }
-        if (sedeUrl && selSede) { selSede.value = sedeUrl; }
-        // ?registro=provisional (aviso del Inicio): abre directo en "Por validar"
-        var registroUrl = new URLSearchParams(window.location.search).get('registro');
-        var selRegistro = document.querySelector('[data-filtro-colab="registro"]');
-        if (registroUrl && selRegistro) { selRegistro.value = registroUrl; }
-        filtrarColaboradores();
     });
 })();
 
