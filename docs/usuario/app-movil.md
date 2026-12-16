@@ -82,6 +82,7 @@ La app para iPhone llegará **próximamente**. Mientras tanto puedes dejar la pl
 - **¿Puedo compartir el código QR con mis compañeros?** Sí, mientras dure (30 minutos). Cada quien entra con su propio usuario: la app no trae datos de nadie.
 - **¿Funciona en tabletas Android?** Sí, igual que en un celular.
 - **¿La app y el navegador son distintos?** Es la misma plataforma; la app agrega la lectura de NFC, la impresión y abrir las etiquetas sin salirte.
+- **¿Tengo que encender el NFC en cada pantalla?** No en **Prestar llave**: al abrir la ventana el NFC ya escucha solo (aviso **NFC listo · acerca la llave o el gafete**), sin pedir permisos. No necesitas actualizar la app para esto. Ver [Préstamo de llaves](prestamo-llaves.md).
 
 ## Relacionado
 

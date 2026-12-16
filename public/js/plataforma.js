@@ -1810,6 +1810,22 @@ document.addEventListener('click', function (e) {
     }
 
     /* ---------- NFC del celular (Web NFC: Android + Chrome) ---------- */
+    // Lo que se busca con una lectura NFC: al asignar una tarjeta, su número de serie; al buscar, primero lo que traiga escrito (texto o dirección)
+    function textoNfc(evento, capturar) {
+        var texto = '';
+        if (!capturar) {
+            var registros = (evento.message && evento.message.records) || [];
+            for (var i = 0; i < registros.length; i++) {
+                var reg = registros[i];
+                if (reg.recordType === 'text' || reg.recordType === 'url' || reg.recordType === 'absolute-url') {
+                    try { texto = new TextDecoder(reg.encoding || 'utf-8').decode(reg.data); } catch (x) { texto = ''; }
+                    break;
+                }
+            }
+        }
+        return texto || evento.serialNumber || '';
+    }
+
     function leerNfc(caja) {
         var capturar = caja.dataset.modo === 'capturar';
         estado(caja, 'Acerca la tarjeta o etiqueta a la parte trasera del celular…', 'info');
@@ -1817,18 +1833,7 @@ document.addEventListener('click', function (e) {
         var lector = new window.NDEFReader();
         lector.scan({ signal: control.signal }).then(function () {
             lector.onreading = function (evento) {
-                var texto = '';
-                // Al asignar una tarjeta se usa su número de serie; al buscar, primero lo que traiga escrito (texto o dirección)
-                if (!capturar) {
-                    for (var i = 0; i < evento.message.records.length; i++) {
-                        var reg = evento.message.records[i];
-                        if (reg.recordType === 'text' || reg.recordType === 'url' || reg.recordType === 'absolute-url') {
-                            texto = new TextDecoder(reg.encoding || 'utf-8').decode(reg.data);
-                            break;
-                        }
-                    }
-                }
-                if (!texto) { texto = evento.serialNumber || ''; }
+                var texto = textoNfc(evento, capturar);
                 control.abort();
                 if (texto) { resolver(caja, texto); } else { estado(caja, 'La etiqueta no trae datos legibles.', 'error'); }
             };
@@ -1914,7 +1919,11 @@ document.addEventListener('click', function (e) {
     }, true);
 
     // Para pantallas que crean el lector después de cargar o que llenan uno al editar
-    window.Lector = { preparar: preparar, elegir: elegir, limpiar: limpiar };
+    // leer(): lo que entregó un lector externo a este campo (p. ej. el NFC que escucha solo en «Prestar llave»), como si se escaneara aquí
+    window.Lector = {
+        preparar: preparar, elegir: elegir, limpiar: limpiar, textoNfc: textoNfc,
+        leer: function (caja, texto) { resolver(caja, texto, false); }
+    };
 })();
 /* Fin Lector universal */
 /* ==========================================================================
@@ -4170,9 +4179,10 @@ document.addEventListener('click', function (e) {
         lista.forEach(function (r) {
             var b = document.createElement('button');
             b.type = 'button';
-            b.className = 'lector-opcion opcion-prestar estado-' + r.estado;
+            b.className = 'lector-opcion opcion-prestar estado-' + r.estado + (r.recibir ? ' opcion-por-recibir' : '');
             b.setAttribute('role', 'listitem');
-            b.disabled = !r.seleccionable;
+            // 16 dic 2026: prestada y con permiso de recibirla: se puede tocar para recibirla aquí mismo
+            b.disabled = !r.seleccionable && !r.recibir;
             var t = document.createElement('strong');
             resaltar(t, r.titulo, det.texto);
             var d = document.createElement('span');
@@ -4186,10 +4196,12 @@ document.addEventListener('click', function (e) {
             if (r.vencida) { separar(d); d.appendChild(document.createTextNode(r.vencida)); }
             var e = document.createElement('em');
             e.className = 'estado-opcion';
-            e.textContent = r.estado_texto;
+            e.textContent = r.estado_texto + (r.recibir ? ' · tócala para recibirla' : '');
             separar(d); d.appendChild(e);
             b.appendChild(t); b.appendChild(d);
-            b.addEventListener('click', function () { if (r.seleccionable) { elegirLlave(caja, r); } });
+            b.addEventListener('click', function () {
+                if (r.seleccionable) { elegirLlave(caja, r); } else if (r.recibir) { entrarRecibir(form, caja, r); }
+            });
             cont.appendChild(b);
         });
         cont.hidden = false;
@@ -4197,9 +4209,160 @@ document.addEventListener('click', function (e) {
         var exactas = lista.filter(function (r) { return r.exacto; });
         if (exactas.length === 1 && (!det.automatica || lista.length === 1)) {
             if (exactas[0].seleccionable) { elegirLlave(caja, exactas[0]); }
+            else if (exactas[0].recibir && !det.automatica) { entrarRecibir(form, caja, exactas[0]); }
             else if (!det.automatica) { avisoLector(caja, exactas[0].titulo + ': ' + exactas[0].estado_texto + '. No se puede prestar ahora.', 'error'); }
         }
     }
+
+    /* ---------- Recibir en la misma ventana (16 dic 2026) ----------
+       La llave escaneada o elegida está prestada y el usuario puede recibirla
+       (la búsqueda trae «recibir» solo con prestamo_llaves.editar en su sede):
+       la ventana pasa a «Recibir llave» con quién la tiene, desde cuándo, la
+       garantía que se le regresa y cómo regresa. Se envía a la misma acción
+       que «Recibir» de la ficha (prestamo_llaves.recibir) y la ventana queda
+       lista para la siguiente lectura. */
+    function enRecibir(form) { return form.classList.contains('modo-recibir'); }
+
+    function entrarRecibir(form, caja, r) {
+        var panel = form.querySelector('[data-panel-recibir]');
+        if (!panel || !r.recibir || !window.Lector) { return; }
+        // Lo del préstamo que estuviera a medias se limpia
+        ocultarExcepcion(form);
+        revisiones.delete(form);
+        ponerNota(form, '');
+        ponerReceptor(form, null);
+        var receptor = cajaReceptor(form);
+        if (receptor) { window.Lector.limpiar(receptor); var ent = receptor.querySelector('[data-lector-entrada]'); if (ent) { ent.value = ''; } }
+
+        var datos = r.recibir;
+        form._recibir = datos;
+        form.dataset.llaveNombre = r.titulo || '';
+        form.classList.add('modo-recibir');
+        window.Lector.elegir(caja, { id: r.id, titulo: r.titulo, detalle: (datos.no_regreso ? 'Marcada «No regresó»' : 'Prestada') + (r.detalle ? ' · ' + r.detalle : ''), activo: true });
+
+        panel.querySelector('[data-recibir-quien]').textContent = datos.quien || '';
+        panel.querySelector('[data-recibir-quien-detalle]').textContent = datos.quien_detalle || '';
+        panel.querySelector('[data-recibir-desde]').textContent = datos.desde || '';
+        panel.querySelector('[data-recibir-hace]').textContent = datos.hace || '';
+        var garantia = panel.querySelector('[data-recibir-garantia-caja]');
+        garantia.classList.toggle('sin-garantia', !!datos.sin_garantia);
+        panel.querySelector('[data-recibir-garantia-texto]').textContent = datos.sin_garantia ? 'No dejó identificación en garantía.' : 'Regrésale su garantía:';
+        panel.querySelector('[data-recibir-garantia]').textContent = datos.sin_garantia ? '' : (datos.garantia || '');
+        panel.querySelector('[data-recibir-no-regreso]').hidden = !datos.no_regreso;
+        // Ya marcada «No regresó»: solo OK o Dañado (como la ficha)
+        var opcionNoRegreso = panel.querySelector('input[name="resultado"][value="no_regreso"]');
+        if (opcionNoRegreso) { opcionNoRegreso.closest('label').hidden = !!datos.no_regreso; }
+        panel.querySelectorAll('input[name="resultado"]').forEach(function (i) { i.checked = i.hasAttribute('data-por-defecto'); });
+        panel.hidden = false;
+        panel.disabled = false;
+        tituloVentana(form);
+        actualizarPasos(form);
+        var boton = form.querySelector('button[type="submit"]');
+        if (boton) { setTimeout(function () { boton.focus(); }, 30); }
+    }
+
+    function salirRecibir(form) {
+        var panel = form.querySelector('[data-panel-recibir]');
+        form.classList.remove('modo-recibir');
+        delete form._recibir;
+        if (panel) { panel.hidden = true; panel.disabled = true; }
+        tituloVentana(form);
+    }
+
+    function tituloVentana(form) {
+        var dialogo = form.closest('dialog');
+        var titulo = dialogo && dialogo.querySelector('[data-titulo-ventana-llave]');
+        if (titulo) { titulo.textContent = enRecibir(form) ? 'Recibir llave' : 'Prestar llave'; }
+    }
+
+    // «Cambiar» la llave (o una lectura nueva): la ventana vuelve a «Prestar llave» sin llave
+    function soltarLlave(form) {
+        salirRecibir(form);
+        revisiones.delete(form);
+        ponerNota(form, '');
+        ocultarExcepcion(form);
+        delete form.dataset.llaveNombre;
+        var caja = cajaLlave(form);
+        if (caja && window.Lector) { window.Lector.limpiar(caja); }
+        actualizarPasos(form);
+    }
+
+    // La ficha recibida sale de «Llaves en Uso» (el historial la muestra al recargar)
+    function quitarFicha(prestamoId) {
+        var ficha = document.getElementById('prestamo-' + prestamoId);
+        var vista = document.querySelector('[data-vista-prestamos="uso"]');
+        if (ficha && vista && vista.contains(ficha)) { ficha.remove(); }
+        if (!vista) { return; }
+        var quedan = vista.querySelectorAll('[data-ficha-prestamo]').length;
+        var conteo = document.querySelector('[data-conteo-en-uso]');
+        if (conteo) { conteo.textContent = String(quedan); }
+        var vacio = vista.querySelector('[data-vacio-en-uso]');
+        if (vacio) { vacio.hidden = quedan !== 0; }
+        filtrar();
+    }
+
+    function avisoConSiguientes(caja, texto, siguientes) {
+        mensajes(caja, [texto], true);
+        (siguientes || []).forEach(function (s) {
+            if (!s || !s.url) { return; }
+            var a = document.createElement('a');
+            a.className = 'siguiente-recibir';
+            a.href = s.url;
+            a.textContent = s.texto + ' →';
+            caja.appendChild(a);
+        });
+    }
+
+    function recibirEnVentana(form) {
+        var datos = form._recibir;
+        var dialogo = form.closest('dialog');
+        var errores = dialogo.querySelector('[data-errores-prestamo]');
+        var ok = dialogo.querySelector('[data-errores-prestamo-ok]');
+        mensajes(ok, [], true);
+        mensajes(errores, [], true);
+        if (!datos || !datos.url) { return; }
+        var token = form.querySelector('input[name="_token"]');
+        var elegido = form.querySelector('[data-panel-recibir] input[name="resultado"]:checked');
+        var cuerpo = new FormData();
+        cuerpo.append('_token', token ? token.value : '');
+        cuerpo.append('_method', 'PATCH');
+        cuerpo.append('resultado', elegido ? elegido.value : 'ok');
+        var boton = form.querySelector('button[type="submit"]');
+        var texto = boton ? boton.querySelector('[data-texto-dar-salida]') : null;
+        if (boton) { boton.disabled = true; }
+        if (texto) { texto.textContent = 'Guardando...'; }
+        function terminar() { if (boton) { boton.disabled = false; } actualizarPasos(form); }
+
+        fetch(datos.url, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: cuerpo })
+            .then(function (r) { return r.json().then(function (d) { return { estado: r.status, datos: d }; }, function () { return { estado: r.status, datos: {} }; }); })
+            .then(function (res) {
+                if (res.estado === 200 && res.datos.ok) {
+                    quitarFicha(res.datos.prestamo_id);
+                    var fuera = leer(form.dataset.llavesFuera || '[]', []).map(String).filter(function (id) { return id !== String(res.datos.llave_id); });
+                    form.dataset.llavesFuera = JSON.stringify(fuera);
+                    enSesion++;
+                    var contador = dialogo.querySelector('[data-contador-prestamos]');
+                    if (contador) { contador.hidden = false; contador.querySelector('[data-numero-prestamos]').textContent = String(enSesion); }
+                    limpiarParaSiguiente(form);
+                    terminar();
+                    avisoConSiguientes(ok, res.datos.mensaje, res.datos.siguientes);
+                    return;
+                }
+                terminar();
+                mensajes(errores, [res.estado === 419 ? 'La sesión expiró. Recarga la página e intenta de nuevo.'
+                    : (res.estado === 403 ? 'No tienes permiso para recibir llaves.'
+                        : (res.estado === 404 ? 'Ese préstamo ya no está a tu alcance. Recarga la página.' : (res.datos.mensaje || 'No se pudo recibir la llave. Intenta de nuevo.')))], false);
+            })
+            .catch(function () {
+                terminar();
+                mensajes(errores, ['No se pudo conectar con el servidor. Intenta de nuevo.'], false);
+            });
+    }
+
+    document.addEventListener('change', function (e) {
+        var form = e.target.closest && e.target.closest('[data-form-prestamo]');
+        if (form && e.target.name === 'resultado' && enRecibir(form)) { actualizarPasos(form); }
+    });
 
     function elegirLlave(caja, r) {
         if (!window.Lector) { return; }
@@ -4267,6 +4430,7 @@ document.addEventListener('click', function (e) {
         if (!form) { return; }
         var registro = e.detail || {};
         var caja = e.target.closest('[data-lector]');
+        if (caja === cajaLlave(form) && enRecibir(form)) { return; } // la llave prestada se recibe: no se revisa para prestar
         if (caja === cajaLlave(form)) {
             var sede = form.querySelector('[data-sede-prestamo]');
             var fuera = leer(form.dataset.llavesFuera || '[]', []);
@@ -4362,7 +4526,7 @@ document.addEventListener('click', function (e) {
         ocultarExcepcion(form);
         var caja = e.target.closest('[data-lector]');
         if (caja === cajaReceptor(form)) { ponerReceptor(form, null); }
-        if (caja === cajaLlave(form)) { delete form.dataset.llaveNombre; }
+        if (caja === cajaLlave(form)) { delete form.dataset.llaveNombre; salirRecibir(form); }
         setTimeout(function () { actualizarPasos(form); }, 0);
     });
 
@@ -4392,6 +4556,12 @@ document.addEventListener('click', function (e) {
         d.open = !window.matchMedia(MOVIL).matches || folio.value.trim() !== '';
     }
 
+    // El ícono del botón principal: llave para «Dar salida», entrada a caseta para «Recibir»
+    function iconoBoton(boton, clase) {
+        var i = boton.querySelector('.bi');
+        if (i && !i.classList.contains(clase)) { i.classList.remove('bi-key', 'bi-box-arrow-in-down'); i.classList.add(clase); }
+    }
+
     /* Números ①②③ → ✓, pasos pendientes atenuados y el texto del botón principal */
     function actualizarPasos(form) {
         if (!form.querySelector('[data-paso]')) { return; }
@@ -4413,6 +4583,17 @@ document.addEventListener('click', function (e) {
         });
         var boton = form.querySelector('button[type="submit"]');
         var texto = boton && boton.querySelector('[data-texto-dar-salida]');
+        if (enRecibir(form)) {
+            // «Recibir HDC-101» (verde) o «Recibir HDC-101 · no regresó» (rojo)
+            var resultado = form.querySelector('[data-panel-recibir] input[name="resultado"]:checked');
+            var noRegreso = !!(resultado && resultado.value === 'no_regreso');
+            var ayuda = form.querySelector('[data-recibir-ayuda-no-regreso]');
+            if (ayuda) { ayuda.hidden = !noRegreso; }
+            if (boton) { boton.classList.remove('incompleto'); boton.classList.toggle('no-regreso', noRegreso); iconoBoton(boton, 'bi-box-arrow-in-down'); }
+            if (texto && !boton.disabled) { texto.textContent = 'Recibir ' + (form.dataset.llaveNombre || 'llave') + (noRegreso ? ' · no regresó' : ''); }
+            return;
+        }
+        if (boton) { boton.classList.remove('no-regreso'); iconoBoton(boton, 'bi-key'); }
         if (boton) { boton.classList.toggle('incompleto', !(llave && receptor)); }
         if (texto && !boton.disabled) {
             texto.textContent = conExcepcion ? 'Dar salida por excepción'
@@ -4444,6 +4625,7 @@ document.addEventListener('click', function (e) {
     });
 
     function reiniciarPrestamo(form) {
+        salirRecibir(form);
         ocultarExcepcion(form);
         revisiones.delete(form);
         ponerNota(form, '');
@@ -4499,6 +4681,7 @@ document.addEventListener('click', function (e) {
         var form = e.target;
         if (!form.matches('[data-form-prestamo]')) { return; }
         e.preventDefault();
+        if (enRecibir(form)) { recibirEnVentana(form); return; }
         var dialogo = form.closest('dialog');
         var errores = dialogo.querySelector('[data-errores-prestamo]');
         var ok = dialogo.querySelector('[data-errores-prestamo-ok]');
@@ -4560,6 +4743,162 @@ document.addEventListener('click', function (e) {
                 terminar();
                 mensajes(errores, ['No se pudo conectar con el servidor. Intenta de nuevo.'], false);
             });
+    });
+
+    /* ---------- NFC activo de entrada en el celular (16 dic 2026) ----------
+       Solo en la ventana con data-nfc-auto (la vista lo pone en el celular:
+       «app» = app de Android, «web» = Chrome de Android; en la computadora no
+       existe y nada cambia). Al abrir la ventana empieza a escuchar sola y al
+       cerrarla deja de escuchar:
+       - app: el lector nativo (nfc-app.js) no pide permiso: arranca directo;
+       - web: Web NFC pide un toque la primera vez; si el sitio ya tiene el
+         permiso arranca solo y si no, un solo botón grande «Activar NFC».
+       Lo leído llena el paso que toca: sin llave (o recibiendo), la llave; con
+       la llave elegida, quién la recibe. Los botones NFC de cada campo se
+       ocultan mientras escucha (no hay dos lecturas a la vez). */
+    var ES_APP = (navigator.userAgent || '').indexOf('SmartCentinelApp/') !== -1;
+    var LISTO_NFC = 'NFC listo · acerca la llave o el gafete';
+    var sesionesNfc = new WeakMap();
+
+    function estadoNfc(d, tipo, texto, opciones) {
+        var caja = d.querySelector('[data-nfc-auto-estado]');
+        if (!caja) { return; }
+        opciones = opciones || {};
+        caja.hidden = !texto;
+        caja.className = 'nfc-auto' + (tipo ? ' ' + tipo : '');
+        caja.querySelector('[data-nfc-auto-texto]').textContent = texto || '';
+        caja.querySelector('[data-nfc-auto-activar]').hidden = !opciones.activar;
+        caja.querySelector('[data-nfc-auto-ajustes]').hidden = !opciones.ajustes;
+    }
+
+    function detenerNfc(d) {
+        var sesion = sesionesNfc.get(d);
+        if (sesion) { sesion.control.abort(); sesionesNfc.delete(d); }
+        d.classList.remove('nfc-escuchando');
+        d._nfcReintentar = false;
+    }
+
+    function pedirNfc(d, antes) {
+        estadoNfc(d, 'pedir', (antes || '') + 'Toca una vez para que el celular lea llaves y gafetes por NFC; después se activa solo.', { activar: true });
+    }
+
+    function leerNfcAuto(d, texto) {
+        var form = d.querySelector('[data-form-prestamo]');
+        if (!form || !window.Lector || !texto) { return; }
+        var llave = cajaLlave(form);
+        var receptor = cajaReceptor(form);
+        var hayLlave = !!form.querySelector('[name="llave_id"]').value;
+        if (!hayLlave || enRecibir(form) || !receptor) {
+            if (hayLlave) { soltarLlave(form); }
+            window.Lector.leer(llave, texto);
+            return;
+        }
+        ponerReceptor(form, null);
+        window.Lector.limpiar(receptor);
+        window.Lector.leer(receptor, texto);
+    }
+
+    function escucharNfc(d) {
+        detenerNfc(d);
+        if (!('NDEFReader' in window)) {
+            estadoNfc(d, 'error', 'Este navegador no lee NFC: usa la búsqueda, el QR o el lector.');
+            return;
+        }
+        var control = new AbortController();
+        var lector = new window.NDEFReader();
+        var ultima = { texto: '', cuando: 0 };
+        sesionesNfc.set(d, { control: control });
+        estadoNfc(d, 'info', 'Activando NFC…');
+        var promesa;
+        try { promesa = lector.scan({ signal: control.signal }); } catch (x) { promesa = Promise.reject(x); }
+        promesa.then(function () {
+            if (control.signal.aborted) { return; }
+            d.classList.add('nfc-escuchando');
+            estadoNfc(d, 'listo', LISTO_NFC);
+            lector.onreading = function (evento) {
+                if (control.signal.aborted || !d.open) { return; }
+                var texto = window.Lector ? window.Lector.textoNfc(evento, false) : '';
+                var ahora = Date.now();
+                // La misma etiqueta pegada al teléfono no se lee dos veces seguidas
+                if (!texto || (texto === ultima.texto && ahora - ultima.cuando < 2000)) { return; }
+                ultima = { texto: texto, cuando: ahora };
+                if (navigator.vibrate) { try { navigator.vibrate(60); } catch (x) { /* sin vibración */ } }
+                estadoNfc(d, 'listo', LISTO_NFC);
+                leerNfcAuto(d, texto);
+            };
+            lector.onreadingerror = function () {
+                if (control.signal.aborted) { return; }
+                estadoNfc(d, 'error', 'No se pudo leer la etiqueta: acércala otra vez sin moverla.');
+                setTimeout(function () { if (!control.signal.aborted) { estadoNfc(d, 'listo', LISTO_NFC); } }, 3000);
+            };
+        }).catch(function (err) {
+            if (control.signal.aborted || (err && err.name === 'AbortError')) { return; }
+            sesionesNfc.delete(d);
+            d.classList.remove('nfc-escuchando');
+            var codigo = err && err.codigo;
+            if (codigo === 'nfc-apagado' || (!ES_APP && err && err.name === 'NotReadableError')) {
+                // Al volver de los ajustes del teléfono se intenta de nuevo solo
+                d._nfcReintentar = true;
+                estadoNfc(d, 'error', 'El NFC del teléfono está apagado: enciéndelo para leer llaves y gafetes.',
+                    { ajustes: ES_APP && !!window.LectorNfcApp, activar: !ES_APP });
+                return;
+            }
+            if (codigo === 'sin-nfc' || (err && err.name === 'NotSupportedError' && !codigo)) {
+                estadoNfc(d, 'error', 'Este teléfono no tiene NFC: usa la búsqueda, el QR o el lector.');
+                return;
+            }
+            if (codigo && err.message) { estadoNfc(d, 'error', err.message); return; }
+            if (!ES_APP && err && err.name === 'NotAllowedError') { pedirNfc(d, 'No se dio permiso de NFC. '); return; }
+            estadoNfc(d, 'error', 'No se pudo activar el NFC: revisa que esté encendido. Mientras, usa la búsqueda o el QR.', { activar: !ES_APP });
+        });
+    }
+
+    function iniciarNfc(d) {
+        if (ES_APP || d.dataset.nfcAuto === 'app') { escucharNfc(d); return; }
+        if (!('NDEFReader' in window)) { estadoNfc(d, 'error', 'Este navegador no lee NFC: usa la búsqueda, el QR o el lector.'); return; }
+        // Web NFC: sin un toque solo arranca si el sitio ya tiene el permiso
+        if (!navigator.permissions || !navigator.permissions.query) { pedirNfc(d); return; }
+        navigator.permissions.query({ name: 'nfc' }).then(function (permiso) {
+            if (!d.open) { return; }
+            if (permiso.state === 'granted') { escucharNfc(d); }
+            else if (permiso.state === 'denied') { estadoNfc(d, 'error', 'El NFC está bloqueado para este sitio: permítelo en los ajustes del navegador. Mientras, usa la búsqueda o el QR.'); }
+            else { pedirNfc(d); }
+        }, function () { pedirNfc(d); });
+    }
+
+    function vigilarNfc(d) {
+        if (d._nfcVigilado || typeof MutationObserver === 'undefined') { return; }
+        d._nfcVigilado = true;
+        new MutationObserver(function () {
+            if (d.open && !sesionesNfc.get(d)) { iniciarNfc(d); }
+            else if (!d.open) { detenerNfc(d); estadoNfc(d, '', ''); }
+        }).observe(d, { attributes: true, attributeFilter: ['open'] });
+        if (d.open) { iniciarNfc(d); }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('dialog[data-nfc-auto]').forEach(vigilarNfc);
+    });
+
+    document.addEventListener('click', function (e) {
+        var activar = e.target.closest && e.target.closest('[data-nfc-auto-activar]');
+        var ajustes = e.target.closest && e.target.closest('[data-nfc-auto-ajustes]');
+        var d = (activar || ajustes) && (activar || ajustes).closest('dialog[data-nfc-auto]');
+        if (!d) { return; }
+        if (activar) { escucharNfc(d); return; } // el toque da el permiso; desde ahí arranca solo
+        if (window.LectorNfcApp) {
+            window.LectorNfcApp.abrirAjustes().catch(function () {
+                estadoNfc(d, 'error', 'No se pudieron abrir los ajustes. Enciende el NFC desde los ajustes del teléfono.');
+            });
+        }
+    });
+
+    // De vuelta de los ajustes del teléfono (NFC recién encendido): vuelve a intentar solo
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') { return; }
+        document.querySelectorAll('dialog[data-nfc-auto]').forEach(function (d) {
+            if (d.open && d._nfcReintentar) { d._nfcReintentar = false; iniciarNfc(d); }
+        });
     });
 
     /* ---------- Nuevo Resguardo (Lote) ---------- */

@@ -253,9 +253,11 @@ export function ayudas(p) {
 async function tomar(navegador, c) {
     const vista = typeof c.vista === 'object' ? { viewport: c.vista } : (VISTAS[c.vista ?? 'escritorio']);
     const estado = c.cuenta ? await iniciarSesion(navegador, c.cuenta) : undefined;
-    const ctx = await navegador.newContext({ ...vista, locale: 'es-MX', timezoneId: 'America/Cancun', storageState: estado });
+    // c.contexto: opciones extra del navegador (p. ej. userAgent de un Android); c.inicio: script que corre antes de la página (p. ej. NFC simulado)
+    const ctx = await navegador.newContext({ ...vista, locale: 'es-MX', timezoneId: 'America/Cancun', storageState: estado, ...(c.contexto ?? {}) });
     const modo = c.modo ?? 'normal';
     await ctx.addInitScript((m) => { try { localStorage.setItem('plataforma_modo_pantalla', m); } catch (e) { /* sin almacenamiento */ } }, modo);
+    if (c.inicio) { await ctx.addInitScript(c.inicio[0], c.inicio[1]); }
     const p = await ctx.newPage();
     p.on('dialog', (d) => d.accept().catch(() => {}));
     const h = ayudas(p);

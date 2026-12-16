@@ -14,6 +14,7 @@ use App\Services\Lector\Lector;
 use App\Services\PrestamoLlaves\AdministradorPrestamosLlaves;
 use App\Services\PrestamoLlaves\BuscadorPrestamo;
 use App\Support\AjustesCaseta;
+use App\Support\AppMovil;
 use App\Support\Csv;
 use App\Support\Entrada;
 use App\Support\EstadoActivo;
@@ -70,7 +71,7 @@ class PrestamoLlaveController extends Controller
             $prestar = (int) $request->old('llave_id');
         }
 
-        return $this->tenant->conEmpresa($empresaId, function () use ($actor, $empresaId, $prestar, $trasError) {
+        return $this->tenant->conEmpresa($empresaId, function () use ($request, $actor, $empresaId, $prestar, $trasError) {
             $enUso = $this->consulta($actor, 'prestamo_llaves.ver')->vigentes()
                 ->orderByDesc('prestamos_llaves.prestado_en')->orderByDesc('prestamos_llaves.id')->get();
             // C-14: las que no regresaron siguen a la vista (con «Recibir») mientras la llave no se dé de baja
@@ -113,6 +114,8 @@ class PrestamoLlaveController extends Controller
                     ? Llave::enCaseta()->whereIn('sede_id', $sedesPrestar->pluck('id'))->whereNotIn('id', $enUso->pluck('llave_id'))->find($prestar)
                     : null,
                 'receptorAnterior' => $trasError && $puedePrestar ? $this->receptorAnterior() : null,
+                // 16 dic 2026: NFC activo de entrada en el celular (app de Android o Chrome de Android); en la computadora, nada
+                'nfcAutomatico' => $this->nfcAutomatico($request),
                 'puede' => [
                     'prestar' => $puedePrestar && $sedesPrestar->isNotEmpty(),
                     'recibir' => $actor->can('prestamo_llaves.editar'),
@@ -211,7 +214,12 @@ class PrestamoLlaveController extends Controller
         return [Entrada::texto($request->query('entrada')), is_string($sede) && ctype_digit($sede) ? (int) $sede : null];
     }
 
-    public function recibir(Request $request, int $prestamo): RedirectResponse
+    /**
+     * Recibir desde la ficha (redirige) o desde la ventana «Prestar o recibir
+     * llave» (16 dic 2026: por fetch, responde JSON y la ventana sigue
+     * abierta). Mismo servicio, mismas reglas y la misma auditoría.
+     */
+    public function recibir(Request $request, int $prestamo): JsonResponse|RedirectResponse
     {
         Gate::authorize('prestamo_llaves.editar');
         // C-45 (DD-19): recepción común OK / Dañado / No regresó (sin el campo, OK: como siempre)
@@ -220,20 +228,40 @@ class PrestamoLlaveController extends Controller
             return $this->noRegreso($request, $prestamo);
         }
 
-        $modelo = $this->accion($request, $prestamo, 'prestamo_llaves.editar', fn (PrestamoLlave $p) => $resultado === 'danado'
-            ? HistorialActivos::conResultado('danado', fn () => $this->prestamos->recibir($request->user(), $p))
-            : $this->prestamos->recibir($request->user(), $p));
+        $nombre = '';
+        try {
+            $modelo = $this->accion($request, $prestamo, 'prestamo_llaves.editar', function (PrestamoLlave $p) use ($request, $resultado, &$nombre) {
+                $nombre = $p->nombreReceptor();
+                $resultado === 'danado'
+                    ? HistorialActivos::conResultado('danado', fn () => $this->prestamos->recibir($request->user(), $p))
+                    : $this->prestamos->recibir($request->user(), $p);
+            });
+        } catch (ValidationException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'mensaje' => collect($e->errors())->flatten()->first() ?? 'No se pudo recibir la llave.'], 422);
+            }
+            throw $e;
+        }
+        $llave = $modelo->llave?->nomenclatura;
+        $garantia = $modelo->tipo_garantia === 'ninguna' ? 'No dejó identificación en garantía.' : 'Devuelve su garantía: '.$modelo->textoGarantia().'.';
 
         if ($resultado === 'danado') {
             $puedeBaja = $request->user()->can('llaves.eliminar');
+            $siguientes = $puedeBaja ? [['Dar de baja la llave', route('llaves.index', ['baja' => $modelo->llave_id]).'#llave-'.$modelo->llave_id, 'bi-slash-circle']] : [];
+            $mensaje = "Llave «{$llave}» recibida dañada. ".($request->expectsJson() ? $garantia : 'Devuelve la identificación en garantía.')
+                .($puedeBaja ? ' Si ya no sirve, dala de baja con su voucher.' : ' Avísale a tu supervisor si ya no sirve.');
+            if ($request->expectsJson()) {
+                return $this->recibidaJson($modelo, $mensaje, $siguientes);
+            }
 
-            return redirect()->route('prestamo_llaves.index')
-                ->with('ok', "Llave «{$modelo->llave?->nomenclatura}» recibida dañada. Devuelve la identificación en garantía."
-                    .($puedeBaja ? ' Si ya no sirve, dala de baja con su voucher.' : ' Avísale a tu supervisor si ya no sirve.'))
-                ->with('siguientes', $puedeBaja ? [['Dar de baja la llave', route('llaves.index', ['baja' => $modelo->llave_id]).'#llave-'.$modelo->llave_id, 'bi-slash-circle']] : []);
+            return redirect()->route('prestamo_llaves.index')->with('ok', $mensaje)->with('siguientes', $siguientes);
         }
 
-        return redirect()->route('prestamo_llaves.index')->with('ok', "Llave «{$modelo->llave?->nomenclatura}» recibida de vuelta correctamente. Devuelve la identificación en garantía.");
+        if ($request->expectsJson()) {
+            return $this->recibidaJson($modelo, "Llave «{$llave}» recibida de {$nombre}. {$garantia}");
+        }
+
+        return redirect()->route('prestamo_llaves.index')->with('ok', "Llave «{$llave}» recibida de vuelta correctamente. Devuelve la identificación en garantía.");
     }
 
     /**
@@ -241,22 +269,55 @@ class PrestamoLlaveController extends Controller
      * baja con voucher (con quien la tenía como responsable propuesto); si
      * no, su supervisor lo ve en la campana con el botón «Dar de baja».
      */
-    public function noRegreso(Request $request, int $prestamo): RedirectResponse
+    public function noRegreso(Request $request, int $prestamo): JsonResponse|RedirectResponse
     {
         Gate::authorize('prestamo_llaves.editar');
         $puedeBaja = false;
-        $modelo = $this->accion($request, $prestamo, 'prestamo_llaves.editar', function (PrestamoLlave $p) use ($request, &$puedeBaja) {
-            $puedeBaja = $this->prestamos->noRegreso($request->user(), $p);
-        });
+        try {
+            $modelo = $this->accion($request, $prestamo, 'prestamo_llaves.editar', function (PrestamoLlave $p) use ($request, &$puedeBaja) {
+                $puedeBaja = $this->prestamos->noRegreso($request->user(), $p);
+            });
+        } catch (ValidationException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'mensaje' => collect($e->errors())->flatten()->first() ?? 'No se pudo marcar la llave.'], 422);
+            }
+            throw $e;
+        }
         $llave = $modelo->llave?->nomenclatura;
+        $baja = route('llaves.index', ['baja' => $modelo->llave_id]).'#llave-'.$modelo->llave_id;
+
+        if ($request->expectsJson()) {
+            return $this->recibidaJson($modelo, $puedeBaja
+                ? "La llave «{$llave}» quedó como «No regresó». Si no aparece, dala de baja: el voucher ya propone a quien la tenía."
+                : "La llave «{$llave}» quedó como «No regresó» y ya no se puede prestar. Se avisó a tu supervisor para que la dé de baja.",
+                $puedeBaja ? [['Dar de baja la llave', $baja, 'bi-slash-circle']] : [], 'aviso');
+        }
 
         if ($puedeBaja) {
-            return redirect()->to(route('llaves.index', ['baja' => $modelo->llave_id]).'#llave-'.$modelo->llave_id)
+            return redirect()->to($baja)
                 ->with('aviso', "La llave «{$llave}» quedó como «No regresó». Si no aparece, dala de baja aquí: el voucher ya propone a quien la tenía.");
         }
 
         return redirect()->route('prestamo_llaves.index')
             ->with('aviso', "La llave «{$llave}» quedó como «No regresó» y ya no se puede prestar. Se avisó a tu supervisor para que la dé de baja; si aparece, recíbela con «Recibir».");
+    }
+
+    /**
+     * Respuesta de la ventana tras recibir (o marcar «No regresó»): la
+     * ventana quita la ficha de «Llaves en Uso» y queda lista para la siguiente.
+     *
+     * @param  list<array{0: string, 1: string, 2: string}>  $siguientes
+     */
+    private function recibidaJson(PrestamoLlave $prestamo, string $mensaje, array $siguientes = [], string $tipo = 'ok'): JsonResponse
+    {
+        return response()->json([
+            'ok' => true,
+            'tipo' => $tipo,
+            'mensaje' => $mensaje,
+            'prestamo_id' => (int) $prestamo->id,
+            'llave_id' => (int) $prestamo->llave_id,
+            'siguientes' => array_map(fn (array $s) => ['texto' => $s[0], 'url' => $s[1]], $siguientes),
+        ]);
     }
 
     /**
@@ -421,6 +482,21 @@ class PrestamoLlaveController extends Controller
         $propia = $colaboradorId ? Colaborador::whereKey($colaboradorId)->value('sede_id') : null;
 
         return $propia !== null && $sedes->contains('id', (int) $propia) ? (int) $propia : null;
+    }
+
+    /**
+     * ¿La ventana «Prestar llave» escucha el NFC sola al abrir? «app» en la
+     * app de Android (lector nativo, sin permisos del navegador), «web» en el
+     * navegador de un Android (Web NFC: el primer permiso pide un toque) y
+     * null en lo demás (computadora, iPhone): ahí todo sigue igual.
+     */
+    private function nfcAutomatico(Request $request): ?string
+    {
+        if (AppMovil::es($request)) {
+            return 'app';
+        }
+
+        return str_contains((string) $request->userAgent(), 'Android') ? 'web' : null;
     }
 
     /**

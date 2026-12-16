@@ -179,7 +179,9 @@
                 $esColaborador = ($receptor['tipo'] ?? null) === 'colaborador';
                 $residencial = \App\Support\Terminos::actual()->esResidencial();
             @endphp
-            <dialog id="dialogoPrestarLlave" class="dialogo dialogo-prestar" aria-labelledby="titulo-prestar-llave" @if ($trasError || $llavePrestar) data-abrir-al-cargar @endif>
+            {{-- 16 dic 2026: en el celular el NFC escucha solo al abrir (data-nfc-auto) y una llave prestada se recibe aquí mismo (modo «Recibir llave») --}}
+            <dialog id="dialogoPrestarLlave" class="dialogo dialogo-prestar" aria-labelledby="titulo-prestar-llave" @if ($trasError || $llavePrestar) data-abrir-al-cargar @endif
+                    @if ($nfcAutomatico ?? null) data-nfc-auto="{{ $nfcAutomatico }}" @endif>
                 <form action="{{ route('prestamo_llaves.store') }}" method="POST" autocomplete="off" data-form-prestamo class="form-prestar"
                       data-llaves-fuera="{{ json_encode($llavesFuera) }}" data-url-revisar="{{ route('prestamo_llaves.revisar') }}"
                       @if ($llavePrestar) data-llave-nombre="{{ $llavePrestar->nomenclatura }}" @endif>
@@ -188,7 +190,7 @@
 
                     <div class="dialogo-cabecera cabecera-prestar">
                         <i class="bi bi-key-fill icono-prestar" aria-hidden="true"></i>
-                        <h2 id="titulo-prestar-llave">Prestar llave</h2>
+                        <h2 id="titulo-prestar-llave" data-titulo-ventana-llave>Prestar llave</h2>
                         <span class="pildora-sede @if ($unaSede) unica @endif" title="{{ $unaSede ? 'Sede' : 'Sede: tócala para cambiarla' }}">
                             @include('operacion.prestamo-llaves._sede-prestar')
                         </span>
@@ -201,6 +203,15 @@
                     <div class="dialogo-cuerpo cuerpo-prestar">
                         <div class="alert alert-success aviso aviso-prestar" role="status" data-errores-prestamo-ok hidden></div>
                         <div class="alert alert-danger aviso aviso-prestar" role="alert" data-errores-prestamo hidden></div>
+                        @if ($nfcAutomatico ?? null)
+                            {{-- NFC activo de entrada: «NFC listo», el botón «Activar NFC» (solo la primera vez en el navegador) o por qué no hay NFC --}}
+                            <div class="nfc-auto" data-nfc-auto-estado role="status" hidden>
+                                <span class="punto-nfc" aria-hidden="true"></span>
+                                <span class="texto-nfc" data-nfc-auto-texto></span>
+                                <button type="button" class="btn-activar-nfc" data-nfc-auto-activar hidden><i class="bi bi-broadcast me-2" aria-hidden="true"></i>Activar NFC</button>
+                                <button type="button" class="lector-cambiar" data-nfc-auto-ajustes hidden>Abrir ajustes de NFC</button>
+                            </div>
+                        @endif
 
                         {{-- ① Llave --}}
                         <div class="paso-prestar" data-paso="llave">
@@ -211,9 +222,34 @@
                                     'url' => route('prestamo_llaves.buscar-llave'), 'listaPropia' => true,
                                     'valor' => $llavePrestar?->id, 'elegido' => $llavePrestar?->nomenclatura, 'detalle' => $llavePrestar?->lineaPrestamo(),
                                     'placeholder' => 'Nombre, ID externo o lo que abre',
-                                    'ayuda' => 'Escanea, acerca la etiqueta o escribe nombre, ID externo o lo que abre.'])
+                                    'ayuda' => $puede['recibir']
+                                        ? 'Escanea, acerca la etiqueta o escribe nombre, ID externo o lo que abre. Si está prestada, la recibes aquí mismo.'
+                                        : 'Escanea, acerca la etiqueta o escribe nombre, ID externo o lo que abre.'])
                             </div>
                         </div>
+
+                        @if ($puede['recibir'])
+                            {{-- Modo «Recibir llave» (16 dic 2026): la llave escaneada o elegida está prestada. Quién la tiene, desde
+                                 cuándo, la garantía que se le regresa y cómo regresa (OK / Dañado / No regresó, como en la ficha).
+                                 plataforma.js lo llena con lo que responde la búsqueda y lo envía a prestamo_llaves.recibir. --}}
+                            <fieldset class="panel-recibir-ventana" data-panel-recibir hidden disabled>
+                                <legend class="visually-hidden">Recibir la llave</legend>
+                                <div class="recibir-quien">
+                                    <span class="avatar-receptor avatar-recibir" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                                    <div class="recibir-quien-datos">
+                                        <p class="recibir-rotulo">La tiene</p>
+                                        <p class="recibir-nombre" data-recibir-quien></p>
+                                        <p class="recibir-detalle" data-recibir-quien-detalle></p>
+                                    </div>
+                                </div>
+                                <p class="recibir-desde"><i class="bi bi-clock me-1" aria-hidden="true"></i>Salió <span data-recibir-desde></span> · fuera hace <span data-recibir-hace></span></p>
+                                <p class="recibir-garantia" data-recibir-garantia-caja><i class="bi bi-person-vcard me-1" aria-hidden="true"></i><span data-recibir-garantia-texto>Regrésale su garantía:</span> <strong data-recibir-garantia></strong></p>
+                                <p class="recibir-no-regreso" data-recibir-no-regreso hidden><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>Estaba marcada «No regresó»: al recibirla vuelve a quedar disponible.</p>
+                                <p class="campo-etiqueta recibir-como">¿Cómo regresa?</p>
+                                @include('componentes.recepcion-activo', ['raId' => 'ventana_recibir'])
+                                <p class="recibir-ayuda-no-regreso" data-recibir-ayuda-no-regreso hidden>Ya no se podrá prestar. Si aparece, se recibe; si no, se da de baja con voucher.</p>
+                            </fieldset>
+                        @endif
 
                         {{-- ② ¿Quién la recibe? Colaborador, persona del padrón o empresa externa en un solo buscador (C-16) --}}
                         <div class="paso-prestar" data-paso="receptor">
@@ -270,7 +306,7 @@
 
                     <div class="pie-prestar">
                         <button type="submit" class="btn-registrar-prestamo" data-texto-original="Dar salida"><i class="bi bi-key me-2" aria-hidden="true"></i><span data-texto-dar-salida>Dar salida{{ $llavePrestar ? ' a '.$llavePrestar->nomenclatura : '' }}</span></button>
-                        <p class="contador-sesion" data-contador-prestamos role="status" hidden>La ventana sigue abierta para el siguiente préstamo · llevas <span data-numero-prestamos>0</span> en esta sesión</p>
+                        <p class="contador-sesion" data-contador-prestamos role="status" hidden>La ventana sigue abierta para la siguiente llave · llevas <span data-numero-prestamos>0</span> en esta sesión</p>
                     </div>
                 </form>
             </dialog>

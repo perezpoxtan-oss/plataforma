@@ -17,14 +17,15 @@
    - Abre **Historial de Entregas**: `HDC-TA-ZONA` regresó y `HDC-P1-AMA` está **ANULADO**.
 2. Toca el **reloj** de `HDC-MASTER-01`: revisa quién la entregó y que sigue **AÚN EN USO**.
 3. Toca **Prestar Llave**. La ventana tiene tres pasos numerados (① Llave, ② ¿Quién la recibe?, ③ ¿Qué deja en garantía?) y la sede va en la píldora junto al título.
-   - En la llave escribe `VC-000`: aparece la lista por **ID externo**, con lo que coincide resaltado y el estado de cada una (la que está **En uso** no se puede elegir). Borra y escribe `hdc-101` y Enter: queda en la tarjeta y el ① se vuelve ✓ (como está vencida, aparece **Aprobar por excepción**: escribe el motivo).
+   - En la llave escribe `VC-000`: aparece la lista por **ID externo**, con lo que coincide resaltado y el estado de cada una (la que está **En uso** dice «tócala para recibirla»). Borra y escribe `hdc-101` y Enter: queda en la tarjeta y el ① se vuelve ✓ (como está vencida, aparece **Aprobar por excepción**: escribe el motivo).
    - En **¿Quién la recibe?** escribe `1007` y Enter (Mariana López, insignia **Colaborador**). Prueba también escribir `elev`: en el mismo buscador salen personas del padrón (**Externo**) y empresas (**Empresa**).
    - Toca **INE**, folio `ine-1234`. El botón dice **Dar salida por excepción**: tócalo.
    - Sin cerrar: llave `hdc-vista-mar`, colaborador `1009`, garantía **Ninguna (Riesgo)**. Registra. El contador dice 2.
-   - Prueba la llave `hdc-101` otra vez: el sistema avisa que **ya está fuera**.
+   - Escanea o escribe otra vez `hdc-101` y Enter: como ya está fuera, la ventana cambia a **Recibir llave** con quién la tiene, desde cuándo y la garantía que hay que regresarle. Deja **OK** y toca **Recibir HDC-101**: la ventana vuelve a **Prestar llave** y el contador dice 3.
    - Prueba la llave `hdc-site-ti` con el colaborador `1008` (Daniela, de Playa): el aviso rojo sale dentro del cuadro.
    - Prueba la llave `hdc-bod-01` (es de **Ama de Llaves**) cuando esté en caseta, con el colaborador `1007` (Mariana, de Recepción): sale el aviso amarillo «no pertenece al departamento…»; toca **Dar salida** sin escribir motivo y revisa la **Nota** en su ficha.
-4. Cierra el cuadro y toca **Recibir Llave a Caseta** en `HDC-101`. Ahora está en el historial con la hora de regreso.
+4. Cierra el cuadro y toca **Recibir Llave a Caseta** en `HDC-BOD-01` (la otra forma de recibir, desde la ficha). Ahora está en el historial con la hora de regreso.
+   - **En un celular Android** abre la misma ventana: arriba dice **NFC listo · acerca la llave o el gafete** (en Chrome, la primera vez toca **Activar NFC**). Acerca una etiqueta de llave y luego un gafete: se llenan los pasos solos.
 5. Fíjate: como Agente **no** ves el botón de anular ni el **Excel (Auditoría)**.
 6. **`jefe.demo`:** abre Préstamo de llaves. Ves las dos sedes.
    - Anula el préstamo de `HDC-VISTA-MAR` (botón gris ⊘): la llave queda libre.
@@ -49,7 +50,7 @@
 ## Para recordar
 
 - **Escanear primero**: la llave (o el equipo) y luego el gafete. Con un lector USB no hace falta tocar nada más que Enter.
-- **Dar salida** deja el cuadro abierto y limpio («llevas N»); la sede se queda. La llave también se busca por su **ID externo** o por lo que abre, y quien la recibe sale de un solo buscador.
+- **Dar salida** deja el cuadro abierto y limpio («llevas N»); la sede se queda. Si escaneas una llave **prestada**, la misma ventana pasa a **Recibir llave** (si tu rol puede recibir); en el celular el NFC ya viene encendido. La llave también se busca por su **ID externo** o por lo que abre, y quien la recibe sale de un solo buscador.
 - Otro departamento o puesto **no** pide motivo: se presta y queda una **Nota**. Vencida, fuera de horario o con responsable permanente sí piden **Aprobar por excepción** con su motivo.
 - Una llave **no se presta dos veces**: el sistema y la base lo impiden.
 - **Anular** es para errores de captura, no se borra nada. Solo Jefe y Administrador.
@@ -58,7 +59,7 @@
 
 ## Autoevaluación
 
-1. ¿Qué pasa si escaneo una llave que ya está fuera? *(El sistema avisa en rojo y no la deja elegir)*
+1. ¿Qué pasa si escaneo en «Prestar llave» una llave que ya está fuera? *(La ventana pasa a «Recibir llave» para recibirla ahí mismo; si tu rol no puede recibir, avisa en rojo y no la deja elegir)*
 2. ¿El Agente puede anular un préstamo? *(No; lo hacen el Jefe de seguridad o el Administrador)*
 3. ¿Qué identificación se elige si la persona no deja nada? *(Ninguna (Riesgo))*
 4. ¿Puedo entregar un equipo EN MANTENIMIENTO? *(No, solo DISPONIBLES de la sede)*

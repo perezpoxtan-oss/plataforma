@@ -950,6 +950,31 @@ const elegirEnPrestar = async (h, llave, receptor, nombre) => {
     await h.p.waitForTimeout(800);
 };
 
+// NFC del celular simulado (Chromium no trae Web NFC): Chrome de Android con el permiso ya dado («granted») o
+// por pedir («prompt»). window.__nfc('HDC-101') hace como si se acercara una etiqueta con ese texto.
+const ANDROID = { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' };
+const nfcSimulado = (permiso) => [(estadoInicial) => {
+    let estado = estadoInicial;
+    window.__lectores = [];
+    window.NDEFReader = class {
+        constructor() { this.onreading = null; this.onreadingerror = null; }
+        scan(op) {
+            if (estado === 'prompt' && !navigator.userActivation.isActive) { return Promise.reject(new DOMException('Sin toque', 'NotAllowedError')); }
+            estado = 'granted';
+            window.__lectores.push(this);
+            if (op && op.signal) { op.signal.addEventListener('abort', () => { window.__lectores = window.__lectores.filter((l) => l !== this); }); }
+            return Promise.resolve();
+        }
+    };
+    const consultar = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (d && d.name === 'nfc' ? Promise.resolve({ state: estado }) : consultar(d));
+    window.__nfc = (texto) => {
+        const data = new DataView(new TextEncoder().encode(texto).buffer);
+        window.__lectores.forEach((l) => l.onreading && l.onreading({ serialNumber: '04:a1:b2:c3', message: { records: [{ recordType: 'text', encoding: 'utf-8', data }] } }));
+    };
+}, permiso];
+const acercarNfc = async (h, texto) => { await h.p.evaluate((t) => window.__nfc(t), texto); await h.p.waitForTimeout(1800); };
+
 const prestamo = [
     { archivo: 'prestamo-llaves/llaves-en-uso.png', cuenta: 'admin', url: '/prestamo-llaves' },
     { archivo: 'prestamo-llaves/celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular' },
@@ -964,6 +989,20 @@ const prestamo = [
     { archivo: 'prestamo-llaves/prestar-buscar-id-externo.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); await buscarEnPrestar(h, '#prestamo_llave', 'VC-000'); } },
     // Llave vencida: pide «Aprobar por excepción» con su motivo antes de guardar
     { archivo: 'prestamo-llaves/prestar-excepcion.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 }, antes: async (h) => { await elegirEnPrestar(h, 'HDC-101', '1007', 'Mariana'); }, recorte: D('dialogoPrestarLlave') },
+    // En el celular el NFC escucha solo al abrir la ventana; en el navegador, la primera vez se pide con «Activar NFC»
+    { archivo: 'prestamo-llaves/nfc-listo-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', contexto: ANDROID, inicio: nfcSimulado('granted'),
+        antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); await h.p.waitForTimeout(600); } },
+    { archivo: 'prestamo-llaves/activar-nfc-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', contexto: ANDROID, inicio: nfcSimulado('prompt'),
+        antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); await h.p.waitForTimeout(600); } },
+    // Se acerca una llave que está prestada: la misma ventana pasa a «Recibir llave»
+    { archivo: 'prestamo-llaves/recibir-en-ventana-celular.png', cuenta: 'agente', url: '/prestamo-llaves', vista: 'celular', contexto: ANDROID, inicio: nfcSimulado('granted'),
+        antes: async (h) => { await h.dialogo('dialogoPrestarLlave'); await h.p.waitForTimeout(600); await acercarNfc(h, 'HDC-MASTER-01'); } },
+    { archivo: 'prestamo-llaves/recibir-en-ventana.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 868 },
+        antes: async (h) => {
+            await h.dialogo('dialogoPrestarLlave'); await buscarEnPrestar(h, '#prestamo_llave', 'HDC-BOD');
+            await h.p.locator('#dialogoPrestarLlave .lector-llave-prestamo [data-lector-opciones] button').filter({ hasText: 'HDC-BOD-01' }).first().click();
+            await h.p.waitForTimeout(800);
+        }, recorte: D('dialogoPrestarLlave') },
     { archivo: 'prestamo-llaves/semaforo.png', cuenta: 'agente', url: '/prestamo-llaves' },
     // Recibe una llave escaneándola
     { archivo: 'prestamo-llaves/recibir-escaneando.png', cuenta: 'agente', url: '/prestamo-llaves', vista: { width: 1366, height: 560 },
