@@ -9,6 +9,8 @@ use App\Services\Importacion\Columna;
 use App\Services\Importacion\FaltantesDeCatalogo;
 use App\Services\Importacion\Importador;
 use App\Services\Importacion\ImportadorEstructura;
+use App\Services\Importacion\LimpiezaImportaciones;
+use App\Services\Traslado\Paquetes;
 use App\Support\Csv;
 use App\Support\Espacios\Etiquetas;
 use App\Support\Importacion\EscritorXlsx;
@@ -37,6 +39,7 @@ class ImportacionController extends Controller
         private readonly AdministradorImportaciones $importaciones,
         private readonly EmpresaDeTrabajo $empresa,
         private readonly Tenant $tenant,
+        private readonly LimpiezaImportaciones $limpieza,
     ) {}
 
     /**
@@ -52,12 +55,19 @@ class ImportacionController extends Controller
             return view('importaciones.create', ['importador' => $importador, 'sinEmpresa' => true]);
         }
         $empresaId = $this->empresaDeTrabajo($request);
+        // Sin cron: al abrir el historial se descartan las vistas previas abandonadas y los archivos vencidos
+        $this->limpieza->limpiarSiToca($empresaId);
+        $espacio = $this->limpieza->espacio($empresaId);
 
         return $this->tenant->conEmpresa($empresaId, fn () => view('importaciones.create', [
             'importador' => $importador,
             'columnas' => $this->importaciones->columnasVisibles($actor, $importador),
             'ocultasPersonales' => ! $this->importaciones->vePersonales($actor, $importador),
-            'anteriores' => Importacion::with('autor:id,name')->where('tipo', $tipo)->latest('id')->limit(10)->get(),
+            'anteriores' => Importacion::with(['autor:id,name', 'borradoPor:id,name'])->where('tipo', $tipo)->latest('id')->limit(10)->get(),
+            'espacio' => $espacio,
+            'espacioTexto' => Paquetes::legible($espacio['bytes_archivos']),
+            'detalleTexto' => Paquetes::legible($espacio['bytes_detalle']),
+            'diasGuardadas' => $this->limpieza->diasGuardadas($empresaId),
             'puedeCrear' => $actor->can($importador->modulo().'.crear'),
             'puedeEditar' => $importador->actualizable() && $actor->can($importador->modulo().'.editar'),
             'maxFilas' => $importador->maxFilas(),
@@ -248,6 +258,7 @@ class ImportacionController extends Controller
             'archivo.extensions' => 'Sube un archivo de Excel (.xlsx) o un archivo CSV (.csv).',
         ]);
 
+        $this->limpieza->limpiarSiToca($empresaId);
         $importacion = $this->importaciones->subir($request->user(), $empresaId, $importador, $request->file('archivo'));
 
         return redirect()->route('importaciones.show', $importacion);
@@ -272,7 +283,7 @@ class ImportacionController extends Controller
             })->values();
             $paginas = max(1, (int) ceil($filtradas->count() / self::POR_PAGINA));
             $pagina = min($paginas, max(1, (int) $request->query('pagina', 1)));
-            $valores = $this->importaciones->valoresDe($actor, $modelo);
+            $valores = $modelo->archivoBorrado() ? [] : $this->importaciones->valoresDe($actor, $modelo);
 
             return view('importaciones.show', [
                 'importacion' => $modelo,
@@ -287,6 +298,7 @@ class ImportacionController extends Controller
                 'conteo' => $modelo->resumen ?? [],
                 'puedeEditar' => $importador->actualizable() && $actor->can($importador->modulo().'.editar'),
                 'puedeOriginal' => $this->importaciones->vePersonales($actor, $importador),
+                'diasGuardadas' => $this->limpieza->diasGuardadas($modelo->empresa_id),
                 // C-43 (A-19): lo que el archivo trae y no existe en los catálogos, y si puede crearlo
                 'faltantes' => $faltantes = app(FaltantesDeCatalogo::class)->faltantes($actor, $modelo),
                 'puedeFaltantes' => collect(array_keys($faltantes))->mapWithKeys(fn ($c) => [$c => app(FaltantesDeCatalogo::class)->puede($actor, $c)])->all(),
@@ -335,10 +347,13 @@ class ImportacionController extends Controller
      * El archivo tal como se subió. En Colaboradores puede traer CURP, RFC
      * y NSS: solo lo descarga quien ve datos personales.
      */
-    public function original(Request $request, int $importacion): BinaryFileResponse
+    public function original(Request $request, int $importacion): BinaryFileResponse|RedirectResponse
     {
         [$modelo, $importador] = $this->buscar($request, $importacion);
         abort_unless($this->importaciones->vePersonales($request->user(), $importador), 403);
+        if ($modelo->archivoBorrado()) {
+            return $this->sinArchivo($modelo);
+        }
         $ruta = Storage::disk('local')->path($modelo->archivo_ruta);
         abort_unless(is_file($ruta), 404);
 
@@ -348,9 +363,12 @@ class ImportacionController extends Controller
     /**
      * Resultado: cada fila con su columna «resultado».
      */
-    public function resultado(Request $request, int $importacion): StreamedResponse
+    public function resultado(Request $request, int $importacion): StreamedResponse|RedirectResponse
     {
         [$modelo, $importador, $empresaId] = $this->buscar($request, $importacion);
+        if ($modelo->archivoBorrado()) {
+            return $this->sinArchivo($modelo);
+        }
         $renglones = $this->tenant->conEmpresa($empresaId, fn () => $this->importaciones->renglonesResultado($request->user(), $modelo));
 
         return response()->streamDownload(function () use ($renglones) {
@@ -363,7 +381,33 @@ class ImportacionController extends Controller
         }, 'Resultado_'.str_replace(' ', '_', $importador->titulo()).'_'.$modelo->id.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * Dar de baja: una importación guardada pierde su archivo y el detalle de
+     * cada fila (queda el resumen); una vista previa se descarta completa.
+     * Lo importado no cambia (LimpiezaImportaciones).
+     */
+    public function darDeBaja(Request $request, int $importacion): RedirectResponse
+    {
+        [$modelo, $importador] = $this->buscar($request, $importacion);
+        $hecho = $this->limpieza->darDeBaja($request->user(), $modelo, $importador);
+
+        if ($hecho === 'descartada') {
+            return redirect()->route('importaciones.create', $importador->tipo())
+                ->with('ok', 'Listo: se descartó «'.$modelo->archivo_nombre.'»; no se había guardado nada. Puedes subir otro archivo aquí.');
+        }
+
+        return redirect()->route('importaciones.create', $importador->tipo())
+            ->with('ok', 'Listo: se borró el archivo «'.$modelo->archivo_nombre.'» y el detalle de cada fila. Lo que se importó sigue igual.')
+            ->with('siguientes', [['Ir a '.($importador->todoONada() ? 'Zonas y edificios' : $importador->titulo()), $importador->rutaLista(), 'bi-arrow-right']]);
+    }
+
     // ------------------------------------------------------------------ Apoyo
+
+    /** Descargar algo de una importación cuyo archivo ya se borró: de regreso, con el motivo. */
+    private function sinArchivo(Importacion $modelo): RedirectResponse
+    {
+        return redirect()->route('importaciones.show', $modelo)->with('aviso', 'El archivo de esta importación ya se borró: no hay archivo ni resultado que descargar. Aquí queda el resumen de lo que se importó.');
+    }
 
     /**
      * «2 sedes, 3 zonas, 40 habitaciones y 1 tipo nuevo» (o «nada nuevo»).

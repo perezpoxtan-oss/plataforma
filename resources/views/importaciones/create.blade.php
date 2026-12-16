@@ -110,17 +110,25 @@
 
     @if ($anteriores->isNotEmpty())
         <section class="tarjeta p-4 mt-4" aria-labelledby="t-anteriores">
-            <h2 id="t-anteriores" class="h6 fw-bold mb-3"><i class="bi bi-clock-history me-2 text-primary" aria-hidden="true"></i>Archivos anteriores</h2>
+            <h2 id="t-anteriores" class="h6 fw-bold mb-2"><i class="bi bi-clock-history me-2 text-primary" aria-hidden="true"></i>Archivos anteriores</h2>
+            {{-- Pedido del dueño (15 dic 2026): cuánto ocupan y cuándo se borran solos --}}
+            <p class="small text-muted mb-3" id="espacio-importaciones"><i class="bi bi-hdd me-1" aria-hidden="true"></i>Los archivos que tu empresa ha subido para importar ocupan <strong>{{ $espacioTexto }}</strong>
+                ({{ number_format($espacio['archivos']) }} {{ $espacio['archivos'] === 1 ? 'archivo' : 'archivos' }}, de todas las listas) y su detalle por fila, <strong>{{ $detalleTexto }}</strong>.
+                Se borran solos: las vistas previas sin guardar a los {{ \App\Services\Importacion\LimpiezaImportaciones::DIAS_VISTA_PREVIA }} días y los archivos guardados a los {{ $diasGuardadas }} días. Si ya no ocupas uno, toca <strong>Dar de baja</strong> en su renglón: lo que importaste no cambia.</p>
             <div class="table-responsive">
                 <table class="table table-sm small align-middle mb-0">
-                    <thead><tr><th scope="col">Fecha</th><th scope="col">Quién</th><th scope="col">Archivo</th><th scope="col">Resultado</th><th scope="col"><span class="visually-hidden">Abrir</span></th></tr></thead>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Quién</th><th scope="col">Archivo</th><th scope="col">Resultado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
                     <tbody>
                         @foreach ($anteriores as $anterior)
                             @php $r = $anterior->resumen ?? []; @endphp
                             <tr>
                                 <td class="text-nowrap">@fecha($anterior->created_at)</td>
                                 <td>{{ $anterior->autor?->name ?? '—' }}</td>
-                                <td class="text-break">{{ $anterior->archivo_nombre }}</td>
+                                <td class="text-break">{{ $anterior->archivo_nombre }}
+                                    @if ($anterior->archivoBorrado())
+                                        <span class="d-block text-muted"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Archivo borrado el @fecha($anterior->archivo_borrado_en){{ $anterior->borradoPor ? ' por '.$anterior->borradoPor->name : ' (por antigüedad)' }}</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($anterior->aplicada())
                                         @if ($estructura)
@@ -132,7 +140,18 @@
                                         <span class="text-muted">Sin guardar (vista previa)</span>
                                     @endif
                                 </td>
-                                <td class="text-end"><a href="{{ route('importaciones.show', $anterior) }}">Ver</a></td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ route('importaciones.show', $anterior) }}">Ver</a>
+                                    @unless ($anterior->archivoBorrado() || ! in_array($anterior->estado, [\App\Models\Importacion::VISTA_PREVIA, \App\Models\Importacion::APLICADA], true))
+                                        <form action="{{ route('importaciones.baja', $anterior) }}" method="POST" class="d-inline ms-2"
+                                              data-confirmar="{{ $anterior->aplicada()
+                                                  ? '¿Dar de baja el archivo «'.$anterior->archivo_nombre.'»? Se borran el archivo que subiste y el detalle de cada fila: ya no podrás descargar el resultado ni el original. Lo que se importó no cambia y queda el resumen. No se puede deshacer.'
+                                                  : '¿Dar de baja la vista previa de «'.$anterior->archivo_nombre.'»? No se guardó nada: se descarta el archivo. No se puede deshacer.' }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Dar de baja</button>
+                                        </form>
+                                    @endunless
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

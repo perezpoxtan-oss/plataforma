@@ -1272,6 +1272,15 @@ const importar = [
             await h.p.setInputFiles('input[type=file]', ARCH + 'colaboradores.csv'); await Promise.all([h.p.waitForNavigation(), h.p.locator('main form [type=submit]').filter({ visible: true }).first().click()]); await h.listo();
             await Promise.all([h.p.waitForNavigation({ timeout: 180000 }), h.p.locator('form[action$="/guardar"] [type=submit]').first().click()]); await h.listo();
         } },
+    // Borrar archivos que ya no ocupas (después de 03-resultado: ya hay una importación guardada)
+    { archivo: 'importar-desde-excel/04-archivos-anteriores.png', cuenta: 'rh', url: '/importar/colaboradores', vista: { width: 1366, height: 900 },
+        recorte: '[aria-labelledby="t-anteriores"]' },
+    { archivo: 'importar-desde-excel/05-archivo-borrado.png', cuenta: 'rh', url: '/importar/colaboradores', vista: { width: 1366, height: 900 },
+        antes: async (h) => {
+            // Dar de baja la guardada más reciente (sin la ventana de confirmación) y abrirla
+            await Promise.all([h.p.waitForNavigation(), h.p.evaluate(() => [...document.querySelectorAll('form[action$="/baja"]')][0].submit())]); await h.listo();
+            await Promise.all([h.p.waitForNavigation(), h.p.locator('[aria-labelledby="t-anteriores"] a', { hasText: 'Ver' }).first().click()]); await h.listo();
+        }, recorte: '[aria-labelledby="t-resultado"]' },
     { archivo: 'importar-estructura/00-boton.png', cuenta: 'laguna', url: '/sedes', vista: { width: 1280, height: 868 } },
     { archivo: 'importar-estructura/01-pantalla.png', cuenta: 'laguna', url: '/importar/estructura', vista: { width: 1280, height: 868 }, recorte: 'completa' },
     { archivo: 'importar-estructura/03-con-errores.png', cuenta: 'laguna', url: '/importar/estructura', vista: { width: 1280, height: 868 },

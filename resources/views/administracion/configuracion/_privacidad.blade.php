@@ -30,6 +30,7 @@
         <div class="row g-3">
             @foreach ($dias as $clave => [$etiqueta, $omision, $min, $max])
                 @continue($clave === 'asistencia_dias' && ! $conAsistencia)
+                @continue($clave === 'importaciones_dias')
                 <div class="col-md-4">
                     <label class="campo-etiqueta" for="cons_{{ $clave }}">{{ $etiqueta }} (días)</label>
                     <input type="number" id="cons_{{ $clave }}" name="{{ $clave }}" class="campo" min="{{ $min }}" max="{{ $max }}" value="{{ old($clave, $a[$clave]) }}" required>
@@ -41,6 +42,14 @@
         <p class="small mt-3 mb-1"><i class="bi bi-people me-1" aria-hidden="true"></i><strong>Candidatos no contratados:</strong> su ficha y sus documentos se borran a los <strong>{{ $p['candidatos_meses'] }} meses</strong> sin movimiento, con aviso a Recursos Humanos 15 días antes (siempre, aunque la casilla de arriba esté apagada).
             @if ($p['candidatos_url'])<a href="{{ $p['candidatos_url'] }}">Configurar en Candidatos → Documentos y plazos</a>@endif
         </p>
+
+        {{-- Importar desde Excel: se borra siempre (no son datos que se quiten por conservación; lo importado no se toca) --}}
+        <div class="mt-3" style="max-width:22rem;">
+            <label class="campo-etiqueta" for="cons_importaciones_dias">Importar desde Excel: borrar el archivo subido a los (días)</label>
+            <input type="number" id="cons_importaciones_dias" name="importaciones_dias" class="campo" min="{{ $dias['importaciones_dias'][2] }}" max="{{ $dias['importaciones_dias'][3] }}" value="{{ old('importaciones_dias', $a['importaciones_dias']) }}" required>
+            <span class="valor-original small">Valor original: {{ $dias['importaciones_dias'][1] }} días</span>
+        </div>
+        <p class="small text-muted mt-1 mb-0">Pasados esos días después de guardarlo, se borran el archivo y el detalle de cada fila; queda el resumen y lo que se importó no cambia. Las vistas previas que nadie guardó se descartan a los {{ \App\Services\Importacion\LimpiezaImportaciones::DIAS_VISTA_PREVIA }} días. Siempre, aunque la casilla de arriba esté apagada.</p>
 
         <div class="mt-3" style="max-width:22rem;">
             <label class="campo-etiqueta" for="arco_recordar_dias">Solicitudes ARCO: recordar cuando falten (días hábiles)</label>

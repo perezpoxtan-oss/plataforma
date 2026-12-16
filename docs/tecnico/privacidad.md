@@ -33,6 +33,7 @@ Ajustes por empresa en `empresas.preferencias.privacidad` (Configuración → Se
 | `fotos_identificacion_dias` | Foto de la identificación (`accesos.foto_identificacion`) | 90 | 7–3650 |
 | `visitantes_dias` | Datos de visitantes externos (visitante, huésped, proveedor, contratista) en registros **finalizados** (desde la salida) | 365 | 30–3650 |
 | `arco_recordar_dias` | Recordar solicitudes ARCO cuando falten N días hábiles (ámbar) | 5 | 1–15 |
+| `importaciones_dias` | Importar desde Excel: archivo subido y detalle por renglón de las importaciones **guardadas** (desde `aplicada_en`). Lo aplica `LimpiezaImportaciones` (no esta tarea) **siempre**, aunque `conservacion_activa` esté apagada: no son datos de visitantes y lo importado no se toca. Opcional en la petición (`OPCIONALES`). Ver `importacion.md`, «Borrar archivos» | 90 | 7–3650 |
 
 **Candidatos no contratados:** no se duplica. Su plazo es el que ya existía (`PlazosCandidatos` `borrar_meses`, 12 meses, con aviso 15 días antes y «Guardar 6 meses más», `CaducidadCandidatos`), que corre siempre. La tarjeta lo muestra con su enlace «Configurar en Candidatos → Documentos y plazos».
 
