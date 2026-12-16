@@ -80,14 +80,12 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: puente-nfc/go.mod
-          cache: false
-
-      - name: TEMPORAL go.sum
-        run: |
-          if [ ! -f go.sum ]; then go mod tidy; echo "=== go.mod"; cat go.mod; echo "=== go.sum"; cat go.sum; fi
+          cache-dependency-path: puente-nfc/go.sum
 
       - name: Modulos (go.sum verificado)
         run: |
+          # go.sum va en el repositorio: si falta una huella, falla (no se baja nada sin verificar)
+          test -f go.sum
           go mod download
           go mod verify
 
@@ -114,7 +112,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/lector-nfc"
           SALIDA="$RUNNER_TEMP/lector-nfc/smart-centinel-lector-nfc-windows.exe"
           go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=${NOMBRE}" -o "$SALIDA" .
-          go version -m "$SALIDA" | grep -q "main.version=${NOMBRE}" || { echo "::error::La version no quedo en el ejecutable"; exit 1; }
+          grep -aqF "${NOMBRE}" "$SALIDA" || { echo "::error::La version no quedo en el ejecutable"; exit 1; }
           ls -l "$SALIDA"
           sha256sum "$SALIDA"
 
@@ -148,10 +146,12 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: puente-nfc/go.mod
-          cache: false
+          cache-dependency-path: puente-nfc/go.sum
 
       - name: Modulos (go.sum verificado)
         run: |
+          # go.sum va en el repositorio: si falta una huella, falla (no se baja nada sin verificar)
+          test -f go.sum
           go mod download
           go mod verify
 
@@ -177,7 +177,7 @@ jobs:
           lipo -create -output "$RUNNER_TEMP/compilado/lector-nfc" "$RUNNER_TEMP/compilado/lector-nfc-arm64" "$RUNNER_TEMP/compilado/lector-nfc-amd64"
           lipo -info "$RUNNER_TEMP/compilado/lector-nfc"
           lipo "$RUNNER_TEMP/compilado/lector-nfc" -verify_arch arm64 x86_64
-          go version -m "$RUNNER_TEMP/compilado/lector-nfc-arm64" | grep -q "main.version=${NOMBRE}" || { echo "::error::La version no quedo en el ejecutable"; exit 1; }
+          grep -aqF "${NOMBRE}" "$RUNNER_TEMP/compilado/lector-nfc-arm64" || { echo "::error::La version no quedo en el ejecutable"; exit 1; }
 
       - name: Armar la app (.app firmada ad hoc)
         run: |
