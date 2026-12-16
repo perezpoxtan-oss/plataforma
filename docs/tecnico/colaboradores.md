@@ -148,14 +148,16 @@ Con ~2,500 colaboradores la pantalla tardaba y pesaba demasiado: `index` traía 
 - `Colaborador::urlLector()` abre la lista ya buscada por número (o nombre) para que la ficha esté en la página.
 - **Índices**: no hizo falta migración. La lista usa `(empresa_id, tipo)` (en InnoDB lleva el `id` y sirve al `ORDER BY id DESC LIMIT 60`), `(empresa_id, sede_id)`, `colaborador_sede.sede_id`, `turno_id`, `(empresa_id, provisional)` y los índices de las llaves foráneas de `departamento_id` y `puesto_id`. La búsqueda `LIKE '%…%'` no puede usar un índice B-tree; con unos miles de filas por empresa el recorrido es de milisegundos.
 
-Medición (SQLite en memoria, 3,000 colaboradores, 4 sedes, 40 departamentos, 240 puestos; mediana de 3):
+Medición (SQLite en memoria, 3,000 colaboradores, 4 sedes, 40 departamentos, 240 puestos; mediana de 3, misma máquina y mismo conjunto de datos antes y después):
 
 | Quién | Antes | Después |
 |---|---|---|
-| Administrador (empresa) | 1,980 ms · 56 consultas · 19,012 KB · 3,000 fichas | 73 ms · 47 consultas · 625 KB · 60 fichas |
-| Gerente de una sede | 687 ms · 33 consultas · 5,506 KB · 900 fichas | 74 ms · 24 consultas · 547 KB · 60 fichas |
+| Administrador (empresa) | 2,534 ms · 56 consultas · 19,216 KB · 3,000 fichas | 77 ms · 47 consultas · 631 KB · 60 fichas |
+| Gerente de una sede | 791 ms · 33 consultas · 5,548 KB · 900 fichas | 77 ms · 24 consultas · 551 KB · 60 fichas |
 
-De los ~620 KB que quedan, ~185 KB son los diálogos de alta, edición y verificar (listas de departamentos y puestos) y no dependen del número de colaboradores.
+Con búsqueda: «canul» 113 ms, un número exacto 58 ms (265 KB), departamento + «sin turno» 72 ms, página 10: 76 ms.
+
+De los ~630 KB que quedan, ~185 KB son los diálogos de alta, edición y verificar (listas de departamentos y puestos) y no dependen del número de colaboradores.
 
 ## Ronda 6: aviso de duplicado en vivo
 
