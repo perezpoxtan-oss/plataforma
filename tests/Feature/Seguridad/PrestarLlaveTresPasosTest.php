@@ -229,7 +229,7 @@ class PrestarLlaveTresPasosTest extends TestCase
             ->assertSee('Prestar llave')->assertSee('¿Quién la recibe?')->assertSee('¿Qué deja en garantía?')
             ->assertSee('Escanea, acerca la etiqueta o escribe nombre, ID externo o lo que abre.')
             ->assertSee('+ Agregar folio de la identificación')->assertSee('Folio de la identificación (opcional)')
-            ->assertSee('La ventana sigue abierta para el siguiente préstamo')
+            ->assertSee('La ventana sigue abierta para la siguiente llave')
             ->assertDontSee('Más datos')->assertDontSee('btn-cerrar-prestamo', false)->getContent();
 
         // Los mismos campos de antes

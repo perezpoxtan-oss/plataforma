@@ -139,9 +139,16 @@ La app también declara un `intent-filter` `VIEW` con `android:autoVerify="true"
 - Java (`LectorNfcPlugin`, `MainActivity`, `AppNativaPlugin`) compilado con `javac --release 21` contra `android.jar` de la API 36 y con clases de Capacitor 8.5.3 reducidas a las firmas reales usadas (no hay SDK de Android completo en el equipo de desarrollo: la compilación real es la de Android Studio).
 - Navegador (Playwright/Chromium, user-agent de la app, `Capacitor` simulado como lo inyecta la app): el botón de la antena aparece; una lectura simulada con `https://…/e/<código>` elige la llave en **Prestar llave** sin salir de la pantalla; NFC apagado → aviso y **Abrir ajustes de NFC** llama a `abrirAjustesNfc()`; sin NFC → «Este teléfono no tiene NFC.»; registro de texto con idioma y «ñ»; `write()` rechaza; sin lector activo, la dirección propia se abre y la de otro sitio no; sin errores de JS ni de CSP; en el navegador normal `nfc-app.js` no se carga.
 
+### NFC activo de entrada en «Prestar llave» (16 dic 2026)
+
+La ventana **Prestar llave** empieza a escuchar el NFC sola al abrirse en la app (y en Chrome de Android, con el permiso de Web NFC) y deja de escuchar al cerrarse; lo leído llena la llave o la persona, y una llave prestada pasa la ventana a **Recibir llave**. Ver `docs/tecnico/prestamo-llaves.md`, «NFC activo de entrada y recibir en la misma ventana».
+
+- **Sin cambios en el código nativo ni nueva versión de la app**: el modo lector ya está encendido mientras la app está en primer plano y `nfc-app.js` ya resuelve `scan()` sin permisos ni toque; la ventana solo llama a `scan()` al abrir (antes lo hacía el botón de la antena) y `abort()` al cerrar. Funciona con cualquier app instalada que traiga el plugin `LectorNfc`; una app más vieja muestra «Actualiza la app para leer etiquetas NFC.» en la línea de estado, y lo demás de la ventana sigue igual.
+- Con la ventana cerrada todo es como antes (una etiqueta con dirección propia y nadie leyendo se abre en la app).
+
 ### Excepciones de vocabulario (criterios UX, regla 4)
 
-«Reintentar» (pantallas sin conexión) y «Salir» / «Cancelar» (diálogo nativo de Android) no están en los diez verbos: son textos de sistema fuera de las pantallas de la plataforma. «Abrir ajustes de NFC» (aviso del lector universal, solo dentro de la app con el NFC apagado) tampoco: abre los ajustes del teléfono, no es una acción de la plataforma. Anotado aquí conforme al punto 4 de «Cómo se aplica».
+«Reintentar» (pantallas sin conexión) y «Salir» / «Cancelar» (diálogo nativo de Android) no están en los diez verbos: son textos de sistema fuera de las pantallas de la plataforma. «Abrir ajustes de NFC» (aviso del lector universal, solo dentro de la app con el NFC apagado) tampoco: abre los ajustes del teléfono, no es una acción de la plataforma. Igual **«Activar NFC»** (ventana «Prestar llave» en Chrome de Android, solo la primera vez): da el permiso del navegador para leer NFC; el texto lo pidió el dueño. Anotado aquí conforme al punto 4 de «Cómo se aplica».
 
 ## Parte 3 — Compilación automática y descarga desde la plataforma
 

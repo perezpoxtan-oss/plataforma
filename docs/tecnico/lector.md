@@ -175,3 +175,9 @@ La pantalla de Vouchers y la impresión triple viven en su propio módulo.
 - Parámetros nuevos del componente (modo buscar): `url` (otra dirección que responde igual, `{resultados: [...]}`; si ya trae `?`, el lector agrega `&entrada=…`), `listaPropia` (el lector no elige ni pinta: dispara `lector:resultados` con `{texto, lista, automatica}` y la pantalla dibuja la lista dentro de `[data-lector-opciones]`, y elige con `window.Lector.elegir()`) y `detalle` (lo elegido se muestra en dos renglones: `<strong>` y `<small>`; con `listaPropia` siempre). Cámara, NFC, lector USB, pegar, la espera de 350 ms y el «solo cuenta la última respuesta» siguen en el lector.
 - **Llave por ID externo**: `Llave::scopeCoincideConLectura()` agrega `id_externo` (exacto, en mayúsculas) a lo de `TieneIdentificador`, en todos los lectores con `tipos=llave`.
 - Lo usa la ventana «Prestar llave» (ver [prestamo-llaves.md](prestamo-llaves.md)).
+
+## Lecturas que llegan de fuera del campo (16 dic 2026, NFC activo en «Prestar llave»)
+
+- `window.Lector.leer(caja, texto)`: busca `texto` en ese campo como si se hubiera escaneado ahí (misma ruta que Enter del lector USB: `resolver(caja, texto, false)`, respeta `url` y `listaPropia`).
+- `window.Lector.textoNfc(evento, capturar)`: lo que se busca con una lectura NFC (primer registro de texto o dirección; si no hay o `capturar`, el número de serie). Lo usan el botón de la antena y el NFC que escucha solo.
+- El NFC que arranca solo es **opt-in por pantalla** (`dialog[data-nfc-auto]`, hoy solo «Prestar llave» en el celular; ver [prestamo-llaves.md](prestamo-llaves.md), «NFC activo de entrada…»). Las demás pantallas con el lector siguen con el botón de la antena.

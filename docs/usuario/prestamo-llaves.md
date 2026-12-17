@@ -3,7 +3,7 @@ titulo: Préstamo de llaves
 modulos: [prestamo_llaves]
 seccion: Operación
 orden: 20
-resumen: Prestar una llave a un colaborador, a una persona externa o a una empresa, recibirla cuando la regresa y marcar las que no regresaron.
+resumen: Prestar una llave a un colaborador, a una persona externa o a una empresa, recibirla cuando la regresa (también en la misma ventana) y marcar las que no regresaron.
 ---
 # Préstamo de llaves
 
@@ -39,7 +39,7 @@ La ventana **Prestar llave** tiene tres pasos numerados. Cada número se vuelve 
 
 ![Prestar una llave](img/prestamo-llaves/prestar.png)
 
-**Qué debes ver:** el aviso verde «Llave … entregada a …». La ventana **no se cierra**: queda limpia para el siguiente préstamo y abajo dice «La ventana sigue abierta para el siguiente préstamo · llevas 2 en esta sesión». Cuando termines, toca la **✕** de arriba. La llave aparece en **Llaves en Uso**.
+**Qué debes ver:** el aviso verde «Llave … entregada a …». La ventana **no se cierra**: queda limpia para la siguiente llave y abajo dice «La ventana sigue abierta para la siguiente llave · llevas 2 en esta sesión» (cuenta las que prestas y las que recibes ahí). Cuando termines, toca la **✕** de arriba. La llave aparece en **Llaves en Uso**.
 
 La **sede** está junto al título, en una píldora (por ejemplo **Hotel Centro**). Si tienes varias sedes, tócala para cambiarla; si eliges una llave de otra de tus sedes, la píldora cambia sola a la sede de esa llave. Si solo tienes una, no hace falta tocarla. A un lado verás **Lector listo**: puedes escanear sin tocar nada más.
 
@@ -51,7 +51,7 @@ Las tarjetas y llaves electrónicas traen el código de la plataforma que las pr
 
 1. En **① Llave** escribe el ID externo completo o una parte (por ejemplo `VC-000`).
 2. En la lista, la parte que coincide se ve **resaltada** en amarillo. Cada renglón dice si la llave está **Disponible** o **En uso** (y quién la tiene).
-3. Toca la llave **Disponible**. Las que están **En uso**, marcadas **No regresó** o dadas de baja se ven en gris y no se pueden elegir.
+3. Toca la llave **Disponible**. Si una dice **En uso: … · tócala para recibirla**, al tocarla la ventana pasa a **Recibir llave** (ver «Cómo recibir una llave en la misma ventana»). Las dadas de baja, y las que están fuera cuando tu rol no puede recibir llaves, se ven en gris y no se pueden elegir.
 
 ![Buscar la llave por su ID externo](img/prestamo-llaves/prestar-buscar-id-externo.png)
 
@@ -116,6 +116,24 @@ Una llave también puede tener **fecha de caducidad**, **horarios** o un **respo
 
 **Qué debes ver:** el aviso «Llave … recibida de … Devuelve su garantía: …» y la ficha pasa a **Historial de Entregas** con la hora de regreso y quién la recibió.
 
+## Cómo recibir una llave en la misma ventana
+
+No necesitas cerrar **Prestar llave** para recibir: si escaneas, acercas o eliges una llave que está **prestada**, la misma ventana cambia a **Recibir llave**.
+
+1. Con la ventana abierta, escanea la llave que te devuelven, acércala al celular o escribe su nombre y toca su renglón (**En uso: … · tócala para recibirla**).
+2. El título cambia a **Recibir llave** y ves **La tiene** (quién se la llevó), **Salió hoy a las … · fuera hace …** y **Regrésale su garantía: …** (la identificación que dejó). Si no dejó nada, dice «No dejó identificación en garantía.».
+3. En **¿Cómo regresa?** ya viene marcado **OK**. Si viene dañada marca **Dañado**; si no la trajo, **No regresó** (el botón se pone rojo y te avisa que ya no se podrá prestar).
+4. Toca el botón verde **Recibir …** (dice el nombre de la llave, por ejemplo **Recibir HDC-BOD-01**).
+5. **Devuelve la identificación** que dejó en garantía.
+
+![Recibir una llave en la misma ventana](img/prestamo-llaves/recibir-en-ventana.png)
+
+**Qué debes ver:** el aviso verde «Llave … recibida de … Devuelve su garantía: …». La ventana **no se cierra**: vuelve a **Prestar llave**, limpia, lista para la siguiente lectura, y la ficha sale de **Llaves en Uso**. Si marcaste **Dañado** o **No regresó** y tu rol puede dar de baja llaves, el aviso trae el enlace **Dar de baja la llave →**.
+
+Si te equivocaste de llave, toca **Cambiar** en su tarjeta: la ventana regresa a **Prestar llave**. Una llave marcada **No regresó** que apareció también se recibe así (solo con **OK** o **Dañado**).
+
+Esto solo aparece si tu rol puede **recibir** llaves en la sede de la llave. Si no, la llave prestada se ve en gris en la lista, como siempre, y te dice que no se puede prestar ahora.
+
 También puedes escanear el QR del llavero **con la cámara del celular, fuera de la plataforma**: si la llave está prestada te ofrece **Recibir** (con **OK** marcado, o **Dañado** / **No regresó**), y si está en caseta, **Prestar** (ver [Etiquetas QR](etiquetas-qr.md)).
 
 ## Llaves que llevan mucho tiempo fuera
@@ -165,6 +183,27 @@ Al recibir la llave, los avisos se quitan solos. Si tu empresa lo apagó (0 hora
 
 La pantalla se acomoda al celular: una ficha por renglón y la ventana de préstamo a pantalla completa, con el botón **Dar salida** siempre a la vista abajo. El folio de la identificación está detrás de **+ Agregar folio de la identificación** (tócalo si lo quieres anotar).
 
+### El NFC ya viene encendido
+
+En un celular Android con NFC, al abrir **Prestar llave** el NFC empieza a escuchar solo: no tienes que tocar el botón de la antena. Arriba de los pasos verás el aviso verde **NFC listo · acerca la llave o el gafete**.
+
+1. Abre **Prestar Llave** y acerca la llave a la parte trasera del celular: se llena **① Llave**.
+2. Acerca el gafete: se llena **② ¿Quién la recibe?**.
+3. Si acercas una llave que está prestada, la ventana pasa a **Recibir llave** (ver «Cómo recibir una llave en la misma ventana»).
+
+![NFC listo en el celular](img/prestamo-llaves/nfc-listo-celular.png)
+
+**Qué debes ver:** cada vez que acercas una etiqueta el celular vibra un poco y se llena el paso que sigue. Al cerrar la ventana el NFC deja de escuchar.
+
+- **En la app de Android** el NFC arranca siempre solo.
+- **En el navegador Chrome del celular** la **primera vez** aparece el botón grande **Activar NFC**: tócalo y acepta el permiso. Desde ahí, cada vez que abras la ventana el NFC arranca solo.
+
+![Activar NFC la primera vez](img/prestamo-llaves/activar-nfc-celular.png)
+
+![Recibir en la misma ventana desde el celular](img/prestamo-llaves/recibir-en-ventana-celular.png)
+
+Si el celular no tiene NFC o lo tienes apagado, la ventana te lo dice en una línea (en la app, con el botón **Abrir ajustes de NFC**; al volver, el NFC arranca solo). Mientras, puedes buscar escribiendo, con el QR o con el lector USB, como siempre. En la computadora no cambia nada.
+
 ![Préstamo de llaves en el celular](img/prestamo-llaves/celular.png)
 
 ![Prestar una llave en el celular](img/prestamo-llaves/prestar-celular.png)
@@ -183,7 +222,11 @@ La pantalla se acomoda al celular: una ficha por renglón y la ventana de prést
 | Caja naranja **Aprobar por excepción** («La llave está VENCIDA…», «…fuera de su horario…», «…ASIGNADA a…») | Está vencida, fuera de horario o tiene responsable permanente. | Préstala solo si se autorizó: escribe el **Motivo** y toca **Dar salida por excepción**. |
 | «No pertenece al departamento …. Puedes entregarla; quedará anotado.» | La llave es de otro departamento (o puesto). | Nada: toca **Dar salida a …**; la nota queda en el préstamo. |
 | «Sin coincidencias con «…» todavía. Sigue escribiendo o escanea la etiqueta.» | Nada coincide con lo que llevas escrito. | Escribe más letras, revisa el ID externo o escanea la etiqueta. |
-| En la lista la llave dice **En uso: …** y no se puede tocar | Esa llave ya está fuera. | Pide que la regresen y recíbela antes de prestarla otra vez. |
+| En la lista la llave dice **En uso: …** y no se puede tocar | Esa llave ya está fuera y tu rol no puede recibir llaves en su sede. | Pide a quien puede recibir que la reciba; después ya se puede prestar. |
+| «El NFC del teléfono está apagado: enciéndelo para leer llaves y gafetes.» | El NFC del celular está apagado. | Enciéndelo (en la app, toca **Abrir ajustes de NFC**); al volver arranca solo. |
+| «Este teléfono no tiene NFC: usa la búsqueda, el QR o el lector.» | El celular no lee etiquetas NFC. | Busca escribiendo, con la cámara (QR) o con el lector USB. |
+| «El NFC está bloqueado para este sitio: permítelo en los ajustes del navegador…» | Alguna vez se negó el permiso de NFC en Chrome. | En Chrome, toca el candado junto a la dirección → **Permisos** → **NFC** → **Permitir**. |
+| «Esta llave ya se había recibido en caseta.» | Otra persona la recibió mientras tenías la ventana abierta. | Nada: ya está en caseta. Toca **Cambiar** para seguir. |
 | «La sede cambió a …, la de esta llave.» | Elegiste una llave de otra de tus sedes. | Nada: el préstamo queda en la sede de la llave. |
 | ««…» tiene el acceso restringido: no se le puede entregar nada.» | Esa persona o empresa está restringida. | Llama a tu supervisor. |
 | «Escanea el gafete o busca al colaborador que se lleva la llave.» | Falta quién la recibe. | Escanea su gafete o búscalo en **② ¿Quién la recibe?**. |
@@ -199,7 +242,9 @@ La pantalla se acomoda al celular: una ficha por renglón y la ventana de prést
 - **¿Tengo que decir primero si es colaborador o alguien de fuera?** No: escribe su nombre o el de su empresa y en la lista cada uno dice si es **Colaborador**, **Externo** o **Empresa**.
 - **¿Puedo prestar una llave a alguien de otro departamento?** Sí, sin motivo: queda una nota en el préstamo para que se sepa.
 - **¿Dónde está el folio de la identificación?** Debajo de la garantía; en el celular, toca **+ Agregar folio de la identificación**.
-- **¿Y recibir varias seguidas?** Sí: escanea una tras otra en **Recibir: escanea la llave que te devuelven**.
+- **¿Y recibir varias seguidas?** Sí: escanea una tras otra en **Recibir: escanea la llave que te devuelven**, o déjalas pasar por la ventana **Prestar llave**: cada llave prestada que escaneas cambia la ventana a **Recibir llave**.
+- **¿Tengo que tocar el botón de la antena para usar el NFC del celular?** No: en el celular el NFC se enciende solo al abrir la ventana. En el navegador, solo la primera vez tocas **Activar NFC**.
+- **¿Por qué no veo «Recibir llave» al escanear una llave prestada?** Tu rol no puede recibir llaves en esa sede; pide que la reciba quien puede.
 - **¿Quién decide cuántas horas puede estar fuera una llave?** El administrador, en **Configuración → Activos, transporte y pases** (ver [Configuración](configuracion.md)).
 - **¿Qué pasa si el colaborador no deja identificación?** Elige **Ninguna (Riesgo)**; queda anotado.
 - **¿Dónde veo quién tiene una llave desde el catálogo?** En el [Catálogo de llaves](llaves.md) la llave dice **EN USO por …**.
