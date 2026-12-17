@@ -89,3 +89,4 @@ La app para iPhone llegará **próximamente**. Mientras tanto puedes dejar la pl
 - [Mi cuenta](mi-cuenta.md)
 - [Entrar y salir de la plataforma](inicio-de-sesion.md)
 - [Etiquetas QR](etiquetas-qr.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md): para usar un lector NFC USB en Windows o Mac

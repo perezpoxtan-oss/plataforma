@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>CFBundleExecutable</key>
+	<string>lector-nfc</string>
+	<key>CFBundleIdentifier</key>
+	<string>mx.smartcentinel.lectornfc</string>
+	<key>CFBundleName</key>
+	<string>Lector NFC</string>
+	<key>CFBundleDisplayName</key>
+	<string>Lector NFC Smart Centinel</string>
+	<key>CFBundleIconFile</key>
+	<string>icono</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION_NUMERO__</string>
+	<key>CFBundleVersion</key>
+	<string>__VERSION_NUMERO__</string>
+	<key>SCVersionPlataforma</key>
+	<string>__VERSION__</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<!-- Sin ícono en el Dock: vive en la barra de menú -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Smart Centinel</string>
+</dict>
+</plist>

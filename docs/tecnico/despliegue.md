@@ -20,6 +20,7 @@ develop ──PR──▶ main ──etiqueta v0.1.0──▶  paquete v0.1.0  �
   shared/.env              configuración (no cambia entre versiones)
   shared/storage/          archivos subidos, sesiones, bitácoras
   shared/storage/app/private/app-movil/   app de Android vigente (no pública; ver app-movil.md)
+  shared/storage/app/private/lector-nfc/  lector NFC para computadora, Windows y Mac (no público; ver puente-nfc.md)
   despliegue.log           detalle de cada instalación
 ~/qa.vdcp.com.mx/          carpeta pública del subdominio: css, js, vendor, index.php
 ~/despliegue_qa_estado.txt resumen legible de la última revisión
@@ -35,6 +36,7 @@ El `index.php` del subdominio lee el destino de `actual` en cada visita con `rea
 4. Copia los archivos públicos al subdominio, crea el enlace `storage` → `shared/storage/app/public` (logos, fotos y firmas subidos) y cambia `actual` a la versión nueva. Si en el subdominio había una carpeta `storage` real (instalación manual anterior), la aparta como `.storage-anterior-<fecha>` sin borrarla; antes, el enlace quedaba dentro de ella y las imágenes subidas salían rotas. Si aun así el hospedaje no entrega `/storage/...` (no sigue el enlace o no puede leer la carpeta compartida), la petición llega a Laravel y la ruta `imagen-publica` entrega el archivo: solo logos de empresa (`empresas/logos`) e identidad (`identidad`) con el nombre aleatorio de `ImagenSegura`, sin sesión, con `nosniff`, `sandbox` y 600 por minuto por IP.
 5. Consulta `/up`. Si no responde 200, **regresa solo a la versión anterior**, marca la nueva como fallida y no la reintenta hasta que llegue otra.
 6. **App de Android:** si el paquete trae `app-movil/smart-centinel.apk` y `app-movil/app-movil.json` (los compila la CI, `.github/workflows/apk.yml`), comprueba que el sha256 del APK sea el del JSON y los copia a `shared/storage/app/private/app-movil/` (`smart-centinel-<sha256>.apk`, `app-movil.json` con `instalado_en`, `historial.jsonl` con las últimas 20). Primero el APK y al final el JSON; borra el APK anterior. Sin app en el paquete (p. ej. sin la llave de firma) o con huella distinta no toca nada: se conserva la que había y el despliegue sigue. Corre después de comprobar `/up` y en cada revisión (si una corrida no alcanzó a copiarla, la siguiente lo hace). Sin descargas extra: el APK viaja dentro del paquete. Ver [app-movil.md](app-movil.md), «Compilación automática».
+   **Lector NFC para computadora:** igual, si el paquete trae `lector-nfc/lector-nfc.json` y los programas de Windows (`.exe`) y Mac (`.zip`) que compila `.github/workflows/puente-nfc.yml`: valida el JSON con PHP, comprueba el sha256 de cada archivo y los copia a `shared/storage/app/private/lector-nfc/` (`lector-nfc-<sistema>-<sha256>.<ext>`, al final `lector-nfc.json` con `instalado_en`); borra los anteriores. Sin lector en el paquete o con huella distinta no toca nada. Ver [puente-nfc.md](puente-nfc.md).
 
 En cada revisión sin versión nueva, el script **asegura los permisos de lectura** de la carpeta pública (Apache lee `.htaccess`, css y js con otro usuario: 644/755) y **consulta `/up`**. Si no responde 200, lo anota como ADVERTENCIA en el archivo de estado.
 

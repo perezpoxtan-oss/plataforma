@@ -42,7 +42,7 @@ La credencial siempre lleva su **código QR**. Si tu empresa también usa tarjet
 |---|---|
 | **Código QR** (siempre) | La cámara de cualquier celular o un lector de códigos QR. |
 | **Tarjeta Proximidad 125 kHz** | Un lector USB de proximidad 125 kHz conectado a la computadora: al acercar la tarjeta escribe el número como si fuera un teclado. |
-| **Tarjeta MIFARE 13.56 MHz** | El NFC de un celular Android o un lector USB de 13.56 MHz (MIFARE). |
+| **Tarjeta MIFARE 13.56 MHz** | El NFC de un celular Android o un lector USB de 13.56 MHz (MIFARE) con el [Lector NFC para computadora](lector-nfc-computadora.md). |
 
 Con cualquiera de las tres, la caseta encuentra al colaborador igual. En la ficha del colaborador, la credencial dice **Se lee con:** y, si lleva tarjeta, cuál es y **Lector que la lee**.
 
@@ -80,3 +80,4 @@ En la caseta, si un colaborador se identifica con una credencial que ya no vale,
 - [Configuración](configuracion.md)
 - [Entregar y recibir](entregar-y-recibir.md)
 - [Vouchers](vouchers.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)

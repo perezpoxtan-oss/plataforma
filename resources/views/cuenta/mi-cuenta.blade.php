@@ -92,6 +92,36 @@
         @endif
     </section>
 
+    {{-- Lector NFC para computadora (docs/tecnico/puente-nfc.md): programa de Windows y Mac para lectores NFC USB; no se ofrece dentro de la app --}}
+    @if ($verLectorNfc)
+        <section class="tarjeta p-4 mt-4" id="lector-nfc" aria-labelledby="t-lector-nfc">
+            <h2 id="t-lector-nfc" class="h5 fw-bold mb-1"><i class="bi bi-broadcast-pin me-2 text-primary" aria-hidden="true"></i>Lector NFC para computadora</h2>
+            @if ($lectorNfc)
+                <p class="small text-muted mb-3">Si en esta computadora tienes un lector NFC USB (por ejemplo ACS ACR1252U), instala este programa: al acercar una llave o una credencial escribe su número donde esté el cursor, sin teclear nada. Versión {{ $lectorNfc['version'] }}@if ($lectorNfc['fecha']) del @fecha($lectorNfc['fecha'], 'd/m/Y')@endif.</p>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @foreach (['windows' => ['Windows', 'bi-windows'], 'mac' => ['Mac', 'bi-apple']] as $sistemaNfc => [$nombreNfc, $iconoNfc])
+                        @if (isset($lectorNfc['sistemas'][$sistemaNfc]))
+                            <a href="{{ route('mi-cuenta.lector-nfc.descargar', $sistemaNfc) }}" class="btn-azul d-inline-flex align-items-center" style="min-height:44px;border-radius:10px;padding:0 1.25rem;text-decoration:none;"><i class="bi {{ $iconoNfc }} me-2" aria-hidden="true"></i>Descargar para {{ $nombreNfc }}<span class="ms-2 fw-normal small">({{ number_format($lectorNfc['sistemas'][$sistemaNfc]['tamano'] / 1048576, 1) }} MB)</span></a>
+                        @else
+                            <span class="small text-muted">{{ $nombreNfc }}: todavía no disponible en esta versión.</span>
+                        @endif
+                    @endforeach
+                    <a href="{{ route('manual.ver', 'lector-nfc-computadora') }}" class="small">Cómo instalarlo y usarlo</a>
+                </div>
+                <details class="small text-muted mt-3">
+                    <summary>Huella de los archivos (SHA-256)</summary>
+                    <ul class="list-unstyled mb-0 mt-2">
+                        @foreach ($lectorNfc['sistemas'] as $sistemaNfc => $archivoNfc)
+                            <li>{{ $sistemaNfc === 'mac' ? 'Mac' : 'Windows' }}: <code class="text-break">{{ $archivoNfc['sha256'] }}</code></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @else
+                <p class="small text-muted mb-0">El lector NFC para computadora todavía no está disponible en esta versión.</p>
+            @endif
+        </section>
+    @endif
+
     {{-- C-12: «Delegar mis aprobaciones» («No molestar»): a quién y hasta cuándo --}}
     @if ($delegar)
         @php

@@ -57,4 +57,5 @@ que haya datos que lo reproduzcan):
 - `pases-salida/circuito-paso-jefe.png`: el aviso solo sale si el circuito **no** tiene el paso del jefe del departamento (el de ejemplo sí lo tiene).
 - `suscripciones/usar-asistencia.png`: el interruptor «Usar Asistencia» solo aparece en un plan que la incluye apagada (Corporativo); ningún cliente de ejemplo lo tiene.
 - `colaboradores/19-paginas.png`: los números de página solo salen con más de 60 colaboradores (los datos de ejemplo traen 18). Se tomó sobre la base preparada agregando 130 colaboradores genéricos a la primera empresa.
+- `mi-cuenta/lector-nfc-computadora.png`: la tarjeta solo muestra los botones si existe `storage/app/private/lector-nfc/` con `lector-nfc.json` y sus dos archivos (los instala `desplegar.sh`). Para regenerarla, crea ahí dos archivos de relleno (`lector-nfc-windows-<sha256>.exe`, `lector-nfc-mac-<sha256>.zip`, de ~4 y ~3 MB) y su JSON como en `LectorNfcDescargaTest`.
 - `traslado/2-avance.png`: el avance de un paquete de traslado mientras se genera.

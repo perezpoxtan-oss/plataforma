@@ -168,6 +168,56 @@ instalar_app_movil() {  # $1 = carpeta de la version activa
   find "$APP_MOVIL" -maxdepth 1 -type f -name 'smart-centinel-*.apk' ! -name "smart-centinel-$ESPERADA.apk" -delete
   log "App de Android instalada: $(printf '%s' "$LINEA" | grep -o '"version":"[^"]*"' | cut -d'"' -f4) (sha256 $ESPERADA)"
 }
+# --- Lector NFC para computadora (Mi cuenta -> Lector NFC para computadora) ----
+# El paquete trae lector-nfc/lector-nfc.json y los programas de Windows (.exe) y
+# Mac (.zip) que compila la CI (puente-nfc.yml). Igual que la app de Android: se
+# copian a una carpeta NO publica como lector-nfc-<sistema>-<sha256>.<ext>, solo
+# si cada archivo coincide con su huella; primero los archivos y al final el JSON.
+# Si el paquete no lo trae, no se toca nada y se conserva el que habia.
+LECTOR_NFC="$APP/shared/storage/app/private/lector-nfc"
+instalar_lector_nfc() {  # $1 = carpeta de la version activa
+  local ORIGEN="$1/lector-nfc" DATOS LINEA RENGLON SISTEMA ARCHIVO SHA EXT VIGENTES=""
+  [ -f "$ORIGEN/lector-nfc.json" ] || return 0
+  cmp -s "$ORIGEN/lector-nfc.json" "$LECTOR_NFC/.paquete.json" && [ -f "$LECTOR_NFC/lector-nfc.json" ] && return 0
+  # Seguridad: el JSON se valida con PHP (sin eval). Sale el JSON compacto con
+  # instalado_en y, por sistema valido, "<sistema> <archivo> <sha256>"
+  DATOS="$("$PHP" -r '
+    $j = json_decode((string) file_get_contents($argv[1]), true);
+    if (! is_array($j) || ! is_string($j["version"] ?? null) || ! preg_match("/^[A-Za-z0-9._-]{1,40}$/", $j["version"]) || ! is_array($j["archivos"] ?? null)) { exit(1); }
+    $lineas = [];
+    foreach (["windows", "mac"] as $s) {
+      $a = $j["archivos"][$s] ?? null;
+      if (is_array($a) && is_string($a["archivo"] ?? null) && preg_match("/^[A-Za-z0-9._-]{1,80}$/", $a["archivo"])
+        && is_string($a["sha256"] ?? null) && preg_match("/^[0-9a-f]{64}$/", $a["sha256"]) && is_int($a["tamano"] ?? null) && $a["tamano"] > 0) {
+        $lineas[] = $s." ".$a["archivo"]." ".$a["sha256"];
+      }
+    }
+    if ($lineas === []) { exit(1); }
+    $j["instalado_en"] = gmdate("Y-m-d\TH:i:s\Z");
+    echo json_encode($j, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n", implode("\n", $lineas);
+  ' "$ORIGEN/lector-nfc.json" 2>/dev/null)" || { log "ADVERTENCIA: lector-nfc.json del paquete no es valido; no se instala el lector NFC"; return 0; }
+  LINEA="$(printf '%s\n' "$DATOS" | head -1)"
+  mkdir -p "$LECTOR_NFC" && chmod 750 "$LECTOR_NFC"
+  while read -r SISTEMA ARCHIVO SHA; do
+    [ -n "$SISTEMA" ] || continue
+    case "$SISTEMA" in windows) EXT=exe ;; mac) EXT=zip ;; *) continue ;; esac
+    if [ ! -f "$ORIGEN/$ARCHIVO" ] || [ "$(sha256sum "$ORIGEN/$ARCHIVO" | cut -d' ' -f1)" != "$SHA" ]; then
+      log "ADVERTENCIA: el lector NFC de $SISTEMA no coincide con su huella (sha256); no se instala"
+      return 0
+    fi
+    cp "$ORIGEN/$ARCHIVO" "$LECTOR_NFC/.nuevo" && mv -f "$LECTOR_NFC/.nuevo" "$LECTOR_NFC/lector-nfc-$SISTEMA-$SHA.$EXT" \
+      || { log "ADVERTENCIA: no se pudo copiar el lector NFC de $SISTEMA"; return 0; }
+    VIGENTES="$VIGENTES lector-nfc-$SISTEMA-$SHA.$EXT"
+  done <<< "$(printf '%s\n' "$DATOS" | tail -n +2)"
+  printf '%s\n' "$LINEA" > "$LECTOR_NFC/.nuevo.json" && mv -f "$LECTOR_NFC/.nuevo.json" "$LECTOR_NFC/lector-nfc.json"
+  cp "$ORIGEN/lector-nfc.json" "$LECTOR_NFC/.paquete.json"
+  # Solo quedan los archivos vigentes
+  for RENGLON in "$LECTOR_NFC"/lector-nfc-*-*.*; do
+    [ -f "$RENGLON" ] || continue
+    case " $VIGENTES " in *" $(basename "$RENGLON") "*) ;; *) rm -f "$RENGLON" ;; esac
+  done
+  log "Lector NFC para computadora instalado: $(printf '%s' "$LINEA" | grep -o '"version":"[^"]*"' | head -1 | cut -d'"' -f4)"
+}
 responde() {  # codigo HTTP de /up
   curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL/up"
 }
@@ -455,6 +505,7 @@ fi
 # App de Android de la version activa (tambien se pone al dia si una corrida anterior
 # no alcanzo a copiarla). Va despues de comprobar que el sitio responde.
 [ -d "$APP/actual" ] && instalar_app_movil "$APP/actual"
+[ -d "$APP/actual" ] && instalar_lector_nfc "$APP/actual"
 
 # --- QA: limpieza unica de la base (solo QA, una vez por solicitud del dueño) ---
 # El identificador de la solicitud vive en el codigo (LimpiarQa::SOLICITUD) y se

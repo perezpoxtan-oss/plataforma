@@ -8,6 +8,9 @@ name: Paquete
 # Antes compila la app de Android (apk.yml) y, si quedo firmada, la mete al
 # paquete en app-movil/ (desplegar.sh la instala en storage; Mi cuenta -> App
 # para tu celular). Si la app no se pudo compilar o firmar, el paquete sale igual.
+# Igual con el lector NFC para computadora (puente-nfc.yml): Windows y Mac viajan
+# en lector-nfc/ (Mi cuenta -> Lector NFC para computadora); si no se compilo, el
+# paquete sale sin el y el servidor conserva el que tenia.
 
 on:
   # La CI lo llama al terminar en verde sobre develop
@@ -46,10 +49,19 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+  lector_nfc:
+    name: Lector NFC para computadora
+    permissions:
+      contents: read
+    uses: ./.github/workflows/puente-nfc.yml
+    with:
+      destino: ${{ github.ref_type == 'tag' && 'produccion' || 'qa' }}
+      publicar: true
+
   paquete:
     name: Armar y publicar paquete
-    # La app de Android no detiene el paquete: si falla o no esta firmada, sale sin ella
-    needs: apk
+    # La app de Android y el lector NFC no detienen el paquete: si fallan, sale sin ellos
+    needs: [apk, lector_nfc]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Seguridad: el token con permiso de escritura solo se entrega a los pasos que publican
@@ -113,6 +125,33 @@ jobs:
             echo "::warning title=Paquete sin app de Android::Esta version del paquete no lleva la app de Android (faltan los secretos de firma o fallo su compilacion). El servidor conserva la app que ya tenia."
           fi
 
+      - name: Lector NFC para computadora (si se compilo)
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lector-nfc
+          path: lector-nfc
+
+      - name: Revisar el lector NFC
+        run: |
+          OK=si
+          [ -f lector-nfc/lector-nfc.json ] || OK=no
+          for S in windows mac; do
+            [ "$OK" = si ] || break
+            ARCHIVO="$(jq -r --arg s "$S" '.archivos[$s].archivo // empty' lector-nfc/lector-nfc.json)"
+            # Seguridad: solo un nombre de archivo simple (sin carpetas)
+            if ! [[ "$ARCHIVO" =~ ^[A-Za-z0-9._-]+$ ]] || [ ! -f "lector-nfc/$ARCHIVO" ] \
+               || [ "$(sha256sum "lector-nfc/$ARCHIVO" | cut -d' ' -f1)" != "$(jq -r --arg s "$S" '.archivos[$s].sha256' lector-nfc/lector-nfc.json)" ]; then
+              OK=no
+            fi
+          done
+          if [ "$OK" = si ]; then
+            echo "El paquete lleva el lector NFC $(jq -r .version lector-nfc/lector-nfc.json) ($(du -sh lector-nfc | cut -f1))"
+          else
+            rm -rf lector-nfc
+            echo "::warning title=Paquete sin lector NFC::Esta version del paquete no lleva el lector NFC para computadora (fallo su compilacion). El servidor conserva el que ya tenia."
+          fi
+
       - name: Armar paquete
         env:
           NOMBRE: ${{ steps.destino.outputs.nombre }}
@@ -127,7 +166,7 @@ jobs:
             --exclude=./.git --exclude=./.github --exclude=./tests "${FUERA_DOCS[@]}" --exclude=./docs/usuario/GUIA.md \
             --exclude=./storage --exclude=./node_modules --exclude=./.env \
             --exclude=./database/database.sqlite --exclude=./phpunit.xml --exclude=./junit.xml \
-            --exclude=./movil \
+            --exclude=./movil --exclude=./puente-nfc \
             .
           ls -lh "$RUNNER_TEMP/paquete.tar.gz"
           sha256sum "$RUNNER_TEMP/paquete.tar.gz"

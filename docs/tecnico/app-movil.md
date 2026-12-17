@@ -239,6 +239,8 @@ Con la línea de comandos de GitHub (opcional): `gh secret set ANDROID_KEYSTORE_
 
 **Criterios UX:** (2) la versión y la huella las escribe la CI, nadie las captura; (5) no hay formulario; (7) el historial y la huella quedan abajo, el agente solo ve **Descargar app** y el QR; reglas 1, 3, 6 y 8 no aplican (nada espera respuesta, no hay alta). «Descargar app» es un **enlace**, no un botón de enviar (fuera de los diez verbos, como «Abrir ajustes de NFC»; lo pidió el dueño con ese texto).
 
+**Tarjeta hermana en Mi cuenta:** «Lector NFC para computadora» (programa puente de Windows y Mac para lectores NFC USB) usa el mismo esquema de carpeta privada, JSON validado, ruta con sesión sin permiso propio y límite por cuenta. No se muestra dentro de la app. Ver [puente-nfc.md](puente-nfc.md).
+
 **Lo que no cambia:** ninguna tabla ni migración, ningún permiso (no hace falta: sin permiso propio), el menú, Accidentes, el catálogo comercial y el resto de Mi cuenta.
 
 ### Cómo revertir

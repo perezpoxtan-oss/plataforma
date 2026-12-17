@@ -1244,6 +1244,8 @@ const configuracion = [
     { archivo: 'configura-tu-empresa/02-celular.png', cuenta: 'laguna', url: '/', vista: 'celular1x', recorte: seccion('Configura tu empresa') },
     { archivo: 'mi-cuenta/avisos-navegador.png', cuenta: 'admin', url: '/mi-cuenta', recorte: seccion('Avisos en este navegador') },
     { archivo: 'mi-cuenta/delegar-mis-aprobaciones.png', cuenta: 'admin', url: '/mi-cuenta', recorte: seccion('Delegar mis aprobaciones') },
+    // Lector NFC para computadora: necesita storage/app/private/lector-nfc/ con un lector-nfc.json y sus archivos (ver docs/tecnico/capturas-manual.md)
+    { archivo: 'mi-cuenta/lector-nfc-computadora.png', cuenta: 'agente', url: '/mi-cuenta', recorte: '#lector-nfc' },
     { archivo: 'mi-cuenta/dos-pasos-activar.png', cuenta: 'admin', url: '/mi-cuenta/dos-pasos', vista: { width: 1366, height: 1000 }, recorte: 'section[aria-labelledby="t-activar"]' },
     { archivo: 'menus/mis-avisos.png', cuenta: 'admin', url: '/mi-cuenta', vista: { width: 1366, height: 1600 }, recorte: seccion('Mis avisos', 'main', 1474) },
 ];

@@ -148,6 +148,15 @@ Con los avisos activos, tu computadora te muestra un aviso (en la esquina de la 
 
 **Qué debes ver:** la descarga del archivo de la app. Los pasos para instalarla y actualizarla están en [App para tu celular](app-movil.md). Si dice «La app todavía no está disponible en esta versión», aún no hay app para descargar.
 
+## Cómo descargar el lector NFC para computadora
+
+Si en tu computadora tienes un lector NFC USB (por ejemplo ACS ACR1252U):
+
+1. Abre **Mi cuenta** y baja a **Lector NFC para computadora**.
+2. Toca **Descargar para Windows** o **Descargar para Mac**.
+
+**Qué debes ver:** la descarga del programa. Cómo instalarlo y usarlo está en [Lector NFC para computadora](lector-nfc-computadora.md). Esta tarjeta no aparece dentro de la app del celular.
+
 ## Qué puedo cambiar y qué no
 
 - **Sí:** tu contraseña y tu verificación en dos pasos (activarla, códigos de respaldo nuevos y quitarla si tu empresa no la exige).
@@ -201,3 +210,4 @@ Con los avisos activos, tu computadora te muestra un aviso (en la esquina de la 
 - [Usuarios](usuarios.md)
 - [Autorizaciones](autorizaciones.md)
 - [App para tu celular](app-movil.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)

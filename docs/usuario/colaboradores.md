@@ -289,3 +289,4 @@ Los mensajes salen en rojo dentro de la ventana; lo que escribiste se conserva.
 - [Usuarios](usuarios.md)
 - [Altas por verificar](altas-por-verificar.md)
 - [Importar desde Excel](importar-desde-excel.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)

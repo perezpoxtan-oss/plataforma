@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FlujosAppAndroidTest extends TestCase
 {
-    private const FLUJOS = ['apk.yml', 'paquete.yml', 'ci.yml'];
+    private const FLUJOS = ['apk.yml', 'paquete.yml', 'ci.yml', 'puente-nfc.yml'];
 
     private const SECRETOS = ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
 
@@ -106,7 +106,7 @@ class FlujosAppAndroidTest extends TestCase
 
         $this->assertStringContainsString('uses: ./.github/workflows/apk.yml', $paquete);
         $this->assertStringContainsString("destino: \${{ github.ref_type == 'tag' && 'produccion' || 'qa' }}", $paquete);
-        $this->assertMatchesRegularExpression('/needs: apk\s*\n\s*if: \$\{\{ !cancelled\(\) \}\}/', $paquete);
+        $this->assertMatchesRegularExpression('/needs: \[apk, lector_nfc\]\s*\n\s*if: \$\{\{ !cancelled\(\) \}\}/', $paquete);
         $this->assertMatchesRegularExpression('/continue-on-error: true\s*\n\s*uses: actions\/download-artifact@/', $paquete);
         $this->assertStringContainsString('::warning title=Paquete sin app de Android::', $paquete);
         // El tar no excluye app-movil/ (sí movil/, el código de la app)
@@ -119,6 +119,44 @@ class FlujosAppAndroidTest extends TestCase
         foreach (self::SECRETOS as $secreto) {
             $this->assertSame(2, substr_count($ci, "{$secreto}: \${{ secrets.{$secreto} }}"), "ci.yml debe pasar {$secreto} al paquete y a la app de prueba");
         }
+    }
+
+    /** Lector NFC para computadora (docs/tecnico/puente-nfc.md): se compila y prueba en Windows y Mac y no detiene el paquete. */
+    public function test_el_lector_nfc_se_compila_con_pruebas_y_no_detiene_el_paquete(): void
+    {
+        $flujo = $this->flujo('puente-nfc.yml');
+        $this->assertStringContainsString('runs-on: windows-latest', $flujo);
+        $this->assertStringContainsString('runs-on: macos-15-intel', $flujo);
+        $this->assertSame(2, substr_count($flujo, 'go test -count=1 ./...'), 'Las pruebas de Go corren en Windows y en Mac');
+        $this->assertSame(2, substr_count($flujo, 'go vet ./...'));
+        $this->assertSame(2, substr_count($flujo, 'go mod verify'), 'Los módulos se verifican contra go.sum');
+        $this->assertStringContainsString('-H=windowsgui', $flujo);
+        // Menos sospechas de los antivirus: tabla de símbolos conservada y recursos de versión completos
+        $this->assertStringNotContainsString('-s -w', $flujo, 'Sin despojar el binario (se conserva la tabla de símbolos)');
+        $this->assertSame(2, substr_count($flujo, 'go build -trimpath -ldflags'), 'Windows y Mac compilan con -trimpath');
+        $this->assertStringContainsString('go-winres make --in empaque/windows/winres.json', $flujo);
+        $recursos = json_decode((string) file_get_contents(dirname(__DIR__, 3).'/puente-nfc/empaque/windows/winres.json'), true, flags: JSON_THROW_ON_ERROR);
+        $info = $recursos['RT_VERSION']['#1']['0000']['info']['0409'];
+        foreach (['CompanyName', 'ProductName', 'FileDescription', 'OriginalFilename', 'LegalCopyright'] as $campo) {
+            $this->assertNotSame('', $info[$campo] ?? '', "El .exe lleva {$campo}");
+            $this->assertStringContainsString($campo, $flujo, "La CI comprueba {$campo} en el .exe");
+        }
+        $this->assertSame('Lector NFC', $info['ProductName']);
+        $this->assertStringContainsString('lipo -create', $flujo);
+        $this->assertStringContainsString('^v[0-9]+\.[0-9]+\.[0-9]+$', $flujo);
+        $this->assertStringContainsString('NOMBRE="qa-${SHA:0:7}"', $flujo);
+        $this->assertStringNotContainsString('secrets.', $flujo, 'El lector NFC no usa secretos');
+        $this->assertFileExists(dirname(__DIR__, 3).'/puente-nfc/go.sum');
+
+        $paquete = $this->flujo('paquete.yml');
+        $this->assertStringContainsString('uses: ./.github/workflows/puente-nfc.yml', $paquete);
+        $this->assertStringContainsString('::warning title=Paquete sin lector NFC::', $paquete);
+        $this->assertStringContainsString('--exclude=./puente-nfc', $paquete, 'El código del puente no viaja al servidor');
+        $this->assertStringNotContainsString('--exclude=./lector-nfc', $paquete, 'Los programas compilados sí');
+
+        $ci = $this->flujo('ci.yml');
+        $this->assertStringContainsString('lector-nfc:', $ci);
+        $this->assertMatchesRegularExpression('/uses: \.\/\.github\/workflows\/puente-nfc\.yml\s*\n\s*with:\s*\n\s*destino: qa\s*\n\s*publicar: false/', $ci);
     }
 
     public function test_la_llave_nunca_va_en_el_repositorio(): void

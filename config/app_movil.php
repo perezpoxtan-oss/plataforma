@@ -22,6 +22,13 @@ return [
     */
     'carpeta' => storage_path('app/private/app-movil'),
 
+    /*
+    | Mi cuenta → Lector NFC para computadora: carpeta NO pública donde desplegar.sh
+    | deja el programa puente de Windows y Mac (lector-nfc-<sistema>-<sha256>.<ext>)
+    | y su lector-nfc.json. Ver docs/tecnico/puente-nfc.md.
+    */
+    'lector_nfc_carpeta' => storage_path('app/private/lector-nfc'),
+
     // Minutos que dura el enlace firmado del código QR (descarga sin sesión en el celular)
     'minutos_enlace' => 30,
 ];

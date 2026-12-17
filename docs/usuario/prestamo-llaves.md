@@ -30,7 +30,7 @@ resumen: Prestar una llave a un colaborador, a una persona externa o a una empre
 La ventana **Prestar llave** tiene tres pasos numerados. Cada número se vuelve una **✓ verde** cuando lo completas, y el botón grande de abajo dice qué llave vas a entregar.
 
 1. Toca **Prestar Llave**. El cursor ya está en **① Llave**.
-2. **Busca la llave**: escanea el QR del llavero con la cámara, acerca su etiqueta NFC, usa el lector USB, o escribe su **nombre** (`HDC-101`), su **ID externo** (el código de la cerradura electrónica, por ejemplo `VC-000187`) o **lo que abre** («vista al mar»). Si escribes, aparece una lista: toca la llave. Si la escaneas, se elige sola.
+2. **Busca la llave**: escanea el QR del llavero con la cámara, acerca su etiqueta NFC, usa el lector USB (para un lector NFC USB como el ACS ACR1252U instala antes el [Lector NFC para computadora](lector-nfc-computadora.md)), o escribe su **nombre** (`HDC-101`), su **ID externo** (el código de la cerradura electrónica, por ejemplo `VC-000187`) o **lo que abre** («vista al mar»). Si escribes, aparece una lista: toca la llave. Si la escaneas, se elige sola.
 3. La llave queda en una tarjeta verde con su tipo, su ID externo y lo que abre. Si te equivocaste, toca **Cambiar**.
 4. En **② ¿Quién la recibe?** escanea su gafete o escribe su nombre, su número de empleado o el nombre de su empresa. En la lista, cada renglón dice si es **Colaborador**, **Externo** (alguien del [Padrón de personas](personas.md)) o **Empresa** (ver [Empresas externas](proveedores.md)): toca el que corresponde. En condominio y fraccionamiento los residentes salen con la insignia **Residente**.
 5. En **③ ¿Qué deja en garantía?** toca la identificación: **Credencial de empleado**, **INE / IFE**, **Licencia de Conducir**, **Pasaporte** o **Ninguna (Riesgo)**. Ya viene marcada la credencial.
@@ -258,3 +258,4 @@ Si el celular no tiene NFC o lo tienes apagado, la ventana te lo dice en una lí
 - [Vouchers de reposición](vouchers.md)
 - [Bitácora de accesos](accesos.md)
 - [Configuración](configuracion.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)

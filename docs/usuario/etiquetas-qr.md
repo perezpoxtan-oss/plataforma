@@ -145,6 +145,7 @@ Siempre puedes tocar **Solo ver la ficha**. Si tu rol no puede hacer esa acción
 - **Android con Chrome:** lee el **QR con la cámara** y también las etiquetas **NFC** (botón de la antena).
 - **App de la plataforma para Android:** lee el **QR** y las etiquetas **NFC** igual que Chrome, **sin pedir permisos del navegador**. Mientras la app está abierta, acercar una etiqueta **no te saca de la app**: la lee la pantalla en la que estás. Ver «Cómo leer una etiqueta NFC con la app de Android».
 - **iPhone:** lee el **QR con la cámara**, pero **no** las etiquetas NFC desde la plataforma. Para NFC en una caseta con iPhone, usa un **lector USB o Bluetooth** que «escribe como teclado».
+- **Computadora con lector NFC USB** (por ejemplo ACS ACR1252U): instala el [Lector NFC para computadora](lector-nfc-computadora.md) y el lector escribe el número de la etiqueta donde esté el cursor, como un teclado.
 - **Recomendación al comprar equipo para la caseta:** si van a usar etiquetas NFC, elige celulares **Android** o un lector USB/Bluetooth; si solo usarán QR, cualquier celular con cámara sirve. Pega en la caseta una nota con lo que usa cada equipo.
 
 ## Cómo leer una etiqueta NFC con la app de Android
@@ -218,3 +219,4 @@ Mientras la app está abierta, el teléfono no paga con NFC: si necesitas pagar 
 - [Gafetes](gafetes.md)
 - [Padrón vehicular](vehiculos.md)
 - [Equipos de seguridad](equipos.md)
+- [Lector NFC para computadora](lector-nfc-computadora.md)
