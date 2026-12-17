@@ -46,9 +46,9 @@ Si dice **«El lector NFC para computadora todavía no está disponible en esta 
 
 **Qué debes ver:** el ícono azul junto al reloj y, en su menú, **Lector listo: ACS ACR1252 1S CL Reader PICC 0** (o el nombre de tu lector). Si el ícono está **gris**, lee la tabla «Si algo sale mal».
 
-> Te recomendamos guardar el archivo en una carpeta fija (por ejemplo **Documentos**) antes de abrirlo, y no borrarlo: es el programa. Al abrirlo la primera vez queda encendido **Iniciar con el sistema**, así se abre solo cada vez que entras a la computadora.
+> Te recomendamos guardar el archivo en una carpeta fija (por ejemplo **Documentos**) antes de abrirlo, y no borrarlo: es el programa.
 
-Si la computadora tiene **antivirus corporativo** y borra o bloquea el archivo, pide a sistemas que agregue una excepción para el programa.
+Si el antivirus de la computadora borra o bloquea el archivo, lee [Si el antivirus lo bloquea](#si-el-antivirus-lo-bloquea).
 
 ## Cómo instalarlo en Mac
 
@@ -73,6 +73,33 @@ Si la computadora tiene **antivirus corporativo** y borra o bloquea el archivo, 
 **Qué debes ver:** un número como `04A23B1C5D8000` y el cursor en el renglón de abajo (el programa oprimió **Enter**). Cada tarjeta se escribe **una sola vez**: para leerla otra vez, retírala y vuelve a acercarla.
 
 Si no aparece nada, revisa que el ícono diga **Lector listo** y que no esté en **Pausar**.
+
+## Cómo hacer que se abra solo al prender la computadora
+
+El programa **no** se agrega solo al inicio de la computadora: tú decides.
+
+1. Haz clic en el ícono del programa (junto al reloj en Windows, en la barra de arriba en Mac).
+2. Toca **Iniciar con el sistema**.
+
+**Qué debes ver:** la palomita junto a **Iniciar con el sistema**. La próxima vez que entres a la computadora, el ícono aparece solo. Para quitarlo, tócala otra vez y la palomita desaparece.
+
+En Mac, primero mueve la app a **Aplicaciones** (si la abres desde Descargas, no se puede encender).
+
+## Si el antivirus lo bloquea
+
+Algunos antivirus de empresa ponen en cuarentena (apartan o borran) los programas que no conocen, sobre todo si son nuevos y todavía no están firmados. No quiere decir que el programa tenga un virus: el antivirus no lo ha visto antes.
+
+1. **No** lo saques de la cuarentena por tu cuenta ni apagues el antivirus.
+2. En **Mi cuenta**, en la tarjeta **Lector NFC para computadora**, abre **Huella de los archivos (SHA-256)** y copia el código de tu sistema (Windows o Mac). Es la «huella digital» del archivo: identifica ese archivo exacto y cambia si alguien lo modifica.
+3. Pide a tu **equipo de sistemas o de seguridad informática** una **excepción por esa huella SHA-256**. Mándales:
+   - El nombre del programa: **Lector NFC**.
+   - La huella SHA-256 que copiaste y la versión que dice la tarjeta.
+   - Para qué sirve: lee el número de tarjetas NFC en un lector USB y lo escribe como teclado; no usa internet ni abre puertos.
+4. Cuando te avisen que ya está la excepción, vuelve a descargarlo y ábrelo.
+
+**Qué debes ver:** el archivo se queda en tu carpeta y el ícono aparece junto al reloj.
+
+> Cada **versión nueva** tiene otra huella, así que la excepción se pide otra vez con cada versión. Cuando el programa esté **firmado**, tu equipo de seguridad podrá autorizar **una sola vez** a quien lo firma (el certificado) y servirá para todas las versiones.
 
 ## Cómo usarlo en la plataforma
 
@@ -103,7 +130,7 @@ Casi siempre no hace falta: la plataforma reconoce la misma tarjeta en cualquier
 | Opción | Para qué |
 |---|---|
 | **Pausar** | Deja de escribir mientras está marcada (por ejemplo, si vas a escribir un documento con la tarjeta encima del lector). Tócala otra vez para seguir. |
-| **Iniciar con el sistema** | Abre el programa solo al entrar a la computadora. Viene encendida desde la primera vez. |
+| **Iniciar con el sistema** | Abre el programa solo al entrar a la computadora. Viene **apagada**: márcala si la quieres (ver [Cómo hacer que se abra solo al prender la computadora](#cómo-hacer-que-se-abra-solo-al-prender-la-computadora)). |
 | **Abrir carpeta del registro** | Abre la carpeta del archivo de registro, por si sistemas te lo pide. El registro **no guarda el número completo** de ninguna tarjeta. |
 | **Acerca de** | Muestra la versión del programa. |
 | **Salir** | Cierra el programa. Para abrirlo otra vez, ábrelo desde donde lo guardaste (Windows) o desde **Aplicaciones** (Mac). |
@@ -122,8 +149,8 @@ Cuando haya una versión nueva, la tarjeta **Lector NFC para computadora** de **
 |---|---|---|
 | **El lector NFC para computadora todavía no está disponible en esta versión** | Esta versión de la plataforma no trae el programa. | Vuelve a revisar más tarde. |
 | **Demasiados intentos** | Se descargó muchas veces seguidas en un minuto. | Espera un minuto y vuelve a tocar **Descargar para Windows** o **Descargar para Mac**. |
-| **Windows protegió su PC** | El programa no está firmado; Windows avisa con todo programa nuevo. | Toca **Más información → Ejecutar de todas formas**. |
-| El antivirus borra el archivo o dice que es peligroso | El antivirus no conoce el programa. | Pide a sistemas una excepción para el archivo. |
+| **Windows protegió su PC** | El programa todavía no está firmado; Windows avisa con todo programa nuevo. | Toca **Más información → Ejecutar de todas formas**. |
+| El antivirus borra el archivo, lo pone en cuarentena o dice que es peligroso | El antivirus no conoce el programa (todavía no está firmado). | No lo saques de la cuarentena tú. Pide a tu equipo de seguridad una excepción por la **huella SHA-256** (ver [Si el antivirus lo bloquea](#si-el-antivirus-lo-bloquea)). |
 | Mac: **No se puede abrir porque es de un desarrollador no identificado** / **Apple no pudo verificar…** | La Mac pide confirmar la primera vez. | Clic derecho → **Abrir**; en macOS 15, **Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos**. |
 | El menú dice **Sin lector** (ícono gris) | El programa no encuentra ningún lector NFC. | Revisa el cable, conéctalo en otro puerto USB y espera unos segundos: el programa lo encuentra solo. Si es un lector de 125 kHz, no sirve con este programa (ve «Qué lectores sirven»). Si en Windows sigue igual con el lector conectado, pide a sistemas que revise el servicio **Tarjeta inteligente**. |
 | El menú dice **Falta permiso de Accesibilidad** (Mac) | La Mac no deja que el programa escriba. | Toca **Dar permiso de Accesibilidad…** y activa **Lector NFC Smart Centinel**. |
@@ -138,7 +165,7 @@ Cuando haya una versión nueva, la tarjeta **Lector NFC para computadora** de **
 
 - **¿El programa usa internet o manda datos a algún lado?** No. Solo lee el lector y escribe en tu computadora. No se conecta a internet ni a la plataforma.
 - **¿Sirve con varios lectores a la vez?** Sí. Lee todos los que estén conectados, y también los que conectes después.
-- **¿Tengo que abrirlo cada vez?** No: con **Iniciar con el sistema** se abre solo al entrar a la computadora.
+- **¿Tengo que abrirlo cada vez?** Solo si no marcas **Iniciar con el sistema**. Viene apagada; al marcarla en el menú, se abre solo al entrar a la computadora.
 - **¿Funciona con las tarjetas de 125 kHz?** No. Esas usan otro tipo de lector, que ya escribe como teclado sin este programa.
 - **¿Cuál formato elijo?** Deja **Hexadecimal**. La plataforma reconoce la misma tarjeta en los tres formatos; cámbialo solo si sistemas te lo pide.
 - **¿Y en el celular?** En el celular Android no necesitas este programa: usa el NFC del teléfono con la [app para tu celular](app-movil.md).

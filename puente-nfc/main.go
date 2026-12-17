@@ -42,23 +42,22 @@ func init() {
 }
 
 type app struct {
-	mu        sync.Mutex
-	rutas     config.Rutas
-	cfg       config.Config
-	pausado   bool
-	lectores  []string
-	problema  string
-	permiso   bool // Mac: permiso de Accesibilidad
-	reg       *registro.Registro
-	rebote    *rebote.Control
-	cancelar  context.CancelFunc
-	mEstado   *systray.MenuItem
-	mPermiso  *systray.MenuItem
-	formatos  map[uid.Formato]*systray.MenuItem
-	sufijos   map[uid.Sufijo]*systray.MenuItem
-	mPausa    *systray.MenuItem
-	mInicio   *systray.MenuItem
-	primeraVz bool
+	mu       sync.Mutex
+	rutas    config.Rutas
+	cfg      config.Config
+	pausado  bool
+	lectores []string
+	problema string
+	permiso  bool // Mac: permiso de Accesibilidad
+	reg      *registro.Registro
+	rebote   *rebote.Control
+	cancelar context.CancelFunc
+	mEstado  *systray.MenuItem
+	mPermiso *systray.MenuItem
+	formatos map[uid.Formato]*systray.MenuItem
+	sufijos  map[uid.Sufijo]*systray.MenuItem
+	mPausa   *systray.MenuItem
+	mInicio  *systray.MenuItem
 }
 
 func main() {
@@ -75,8 +74,6 @@ func main() {
 	if a.rutas, err = config.RutasDelSistema(); err != nil {
 		a.reg.Anotar("Configuración: %v", err)
 	}
-	_, errUsuario := os.Stat(a.rutas.Usuario)
-	a.primeraVz = a.rutas.Usuario != "" && os.IsNotExist(errUsuario)
 	if a.cfg, err = config.Cargar(a.rutas); err != nil {
 		a.reg.Anotar("Configuración: %v (se usa la predeterminada)", err)
 	}
@@ -110,20 +107,8 @@ func (a *app) listo() {
 	mAcerca := systray.AddMenuItem("Acerca de", "")
 	mSalir := systray.AddMenuItem("Salir", "")
 
-	// La primera vez se enciende «Iniciar con el sistema» (se puede apagar en el menú)
-	if a.primeraVz {
-		if err := config.Guardar(a.rutas, a.cfg); err != nil {
-			a.reg.Anotar("No se pudo guardar la configuración: %v", err)
-		}
-		if exe, err := ejecutable(); err == nil && !inicio.Activo() {
-			if err := inicio.Activar(exe); err == nil {
-				a.mInicio.Check()
-				a.reg.Anotar("Iniciar con el sistema: encendido (primera vez)")
-			} else {
-				a.reg.Anotar("Iniciar con el sistema: %v", err)
-			}
-		}
-	}
+	// «Iniciar con el sistema» viene APAGADO de fábrica: el programa nunca se
+	// agrega solo al arranque (solo lo hace alternarInicio, desde el menú).
 
 	for f, m := range a.formatos {
 		go func(f uid.Formato, m *systray.MenuItem) {

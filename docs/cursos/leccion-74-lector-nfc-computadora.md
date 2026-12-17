@@ -29,6 +29,8 @@ Comprueba: ves la versión y el tamaño junto al botón, y el archivo queda en *
 
 Comprueba: el ícono azul con ondas está junto al reloj (o en la barra de arriba en Mac) y su menú dice **Lector listo:** con el nombre del lector.
 
+Luego, en el menú del ícono, marca **Iniciar con el sistema** si quieres que se abra solo al entrar a la computadora (viene apagada). Si el antivirus pone el archivo en cuarentena, no lo saques tú: pide a tu equipo de seguridad una excepción por la **huella SHA-256** que muestra **Mi cuenta** (manual: «Si el antivirus lo bloquea»).
+
 ## Práctica 3 · Probar
 
 1. Abre el **Bloc de notas** (o **TextEdit**).

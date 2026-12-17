@@ -36,10 +36,10 @@ Librerías (fijadas en `go.mod`, huellas en `go.sum`, la CI corre `go mod verify
 | `internal/teclado` | Escritura independiente del idioma del teclado. Windows: `SendInput` con `KEYEVENTF_UNICODE` por carácter + `VK_RETURN`/`VK_TAB` como tecla real, todo en una sola llamada. Mac: `CGEventKeyboardSetUnicodeString` por carácter (pausa de 4 ms) + tecla real 36 (Return) / 48 (Tab), `CGEventPost(kCGHIDEventTap)`; exige permiso de **Accesibilidad** (`AXIsProcessTrustedWithOptions`). |
 | `internal/config` | `config.json` (ver abajo). |
 | `internal/registro` | Registro con rotación (512 KB, se conserva `registro.log.1`). |
-| `internal/inicio` | «Iniciar con el sistema»: Windows `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` valor `SmartCentinelLectorNFC`; Mac `~/Library/LaunchAgents/mx.smartcentinel.lectornfc.plist` (`RunAtLoad`, `LimitLoadToSessionType Aqua`). Se enciende solo la **primera vez** que se abre el programa (sin `config.json` del usuario). |
+| `internal/inicio` | «Iniciar con el sistema»: Windows `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` valor `SmartCentinelLectorNFC`; Mac `~/Library/LaunchAgents/mx.smartcentinel.lectornfc.plist` (`RunAtLoad`, `LimitLoadToSessionType Aqua`). Viene **apagado de fábrica** (desde dic 2026; antes se encendía solo la primera vez): solo lo enciende la persona desde el menú. Un programa nuevo que se agrega solo a la clave `Run` es de las conductas que más vigilan los antivirus. Prueba `TestIniciarConElSistemaApagadoDeFabrica` (solo `alternarInicio` llama a `inicio.Activar`). |
 | `internal/instancia` | Una sola copia por sesión (dos copias escribirían cada tarjeta dos veces): mutex `Local\SmartCentinelLectorNFC` (Windows), `flock` en la carpeta de configuración (Mac). La segunda copia avisa «El lector NFC ya está abierto» y sale. |
 | `internal/aviso` | Ventanas simples: `MessageBoxW` (Windows), `CFUserNotificationDisplayNotice` (Mac); abrir carpeta/ajustes con `explorer.exe` / `open`. |
-| `iconos/`, `empaque/` | Íconos embebidos (activo azul / inactivo gris; plantilla negra en Mac), `app.png` 1024 para el ícono del `.exe` y del `.icns`, `Info.plist`, `iconos.py` (los regenera). |
+| `iconos/`, `empaque/` | Íconos embebidos (activo azul / inactivo gris; plantilla negra en Mac), `app.png` 1024 para el ícono del `.exe` y del `.icns`, `Info.plist`, `windows/winres.json` (ícono, manifiesto y recursos de versión del `.exe`), `iconos.py` (los regenera). |
 
 ### Lectores y hot-plug
 
@@ -107,8 +107,8 @@ Estado (deshabilitado): «Lector listo: <nombre>» / «Lectores listos (N): …�
 | Job | Runner | Qué hace |
 |---|---|---|
 | Versión | ubuntu | `qa-<sha de 7>` o la etiqueta `vX.Y.Z` (Producción solo desde una etiqueta exacta). Número para recursos: `X.Y.Z` o `0.0.0`. |
-| Windows | `windows-latest` | `go mod verify`, `go vet`, `go test`; `go-winres simply` (ícono, manifiesto GUI con DPI, versión de archivo/producto) → `rsrc_windows_amd64.syso`; `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=…"` → **`smart-centinel-lector-nfc-windows.exe`**. Artefacto `lector-nfc-windows` (7 días). |
-| Mac | `macos-15-intel` (Intel: los runners arm64 de GitHub se cancelaban por falta de capacidad en dic 2026; el build sigue siendo universal y las pruebas corren en x86_64; cuando haya capacidad se puede volver a `macos-latest`) | `go mod verify`, `go vet`, `go test` (con cgo); compila arm64 y amd64 (`CC="clang -arch …"`, mínimo macOS 11) y los une con `lipo` (universal); arma **`Lector NFC Smart Centinel.app`** (`Info.plist` con `LSUIElement` = sin ícono en el Dock, `.icns` con `sips`+`iconutil`), firma **ad hoc** (`codesign -s -`, obligatoria en Apple Silicon), `ditto` → **`smart-centinel-lector-nfc-mac.zip`**; `.dmg` con acceso a Aplicaciones (`hdiutil`, 3 intentos; si falla, solo zip). Artefactos `lector-nfc-mac` y `lector-nfc-mac-dmg`. |
+| Windows | `windows-latest` | `go mod verify`, `go vet`, `go test`; `go-winres make --in empaque/windows/winres.json` (ícono, manifiesto GUI con DPI por monitor y controles comunes v6, y recursos de versión **completos**: `CompanyName`, `ProductName` «Lector NFC», `FileDescription`, `OriginalFilename`, `LegalCopyright`, `InternalName`, `Comments`; `--file-version`/`--product-version` de la versión) → `rsrc_windows_amd64.syso`; `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui -X main.version=…"` (**sin** despojar: conserva tabla de símbolos e información de depuración) → **`smart-centinel-lector-nfc-windows.exe`**; comprueba que los cinco campos de versión quedaron en el `.exe`. Artefacto `lector-nfc-windows` (7 días). |
+| Mac | `macos-15-intel` (Intel: los runners arm64 de GitHub se cancelaban por falta de capacidad en dic 2026; el build sigue siendo universal y las pruebas corren en x86_64; cuando haya capacidad se puede volver a `macos-latest`) | `go mod verify`, `go vet`, `go test` (con cgo); compila arm64 y amd64 (`CC="clang -arch …"`, mínimo macOS 11, `-trimpath`, sin despojar) y los une con `lipo` (universal); arma **`Lector NFC Smart Centinel.app`** (`Info.plist` con `LSUIElement` = sin ícono en el Dock, `.icns` con `sips`+`iconutil`), firma **ad hoc** (`codesign -s -`, obligatoria en Apple Silicon), `ditto` → **`smart-centinel-lector-nfc-mac.zip`**; `.dmg` con acceso a Aplicaciones (`hdiutil`, 3 intentos; si falla, solo zip). Artefactos `lector-nfc-mac` y `lector-nfc-mac-dmg`. |
 | Datos | ubuntu | `lector-nfc.json` (versión, servidor, commit, fecha y por sistema `archivo`, `sha256`, `tamano`) y resumen. Con `publicar`: artefacto `lector-nfc` (3 días) para el paquete. |
 
 - **PR** (`ci.yml`, job `lector-nfc`): compila y prueba; artefactos para probar (pestaña *Summary* de la corrida → *Artifacts*). No se publica.
@@ -121,7 +121,8 @@ Estado (deshabilitado): «Lector listo: <nombre>» / «Lectores listos (N): …�
 cd puente-nfc
 go test ./... && go vet ./...
 # Windows (desde cualquier sistema)
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=local" -o lector-nfc.exe .
+go-winres make --in empaque/windows/winres.json --arch amd64 --out rsrc --file-version 0.0.0.0 --product-version local
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui -X main.version=local" -o lector-nfc.exe .
 # Mac (en una Mac, con Xcode Command Line Tools)
 CGO_ENABLED=1 go build -ldflags "-X main.version=local" -o lector-nfc .
 ```
@@ -137,7 +138,7 @@ CGO_ENABLED=1 go build -ldflags "-X main.version=local" -o lector-nfc .
 
 Sin QR ni enlace firmado: el programa se baja en la misma computadora donde se usa, con sesión.
 
-Pruebas: `LectorNfcDescargaTest` (con y sin programa, un solo sistema, tipos y huella, sin sesión, límite, JSON alterado, dentro de la app), `DesplegarScriptTest` (instalación, reemplazo, conservar, huella distinta, JSON con rutas o comandos), `FlujosAppAndroidTest` (flujo nuevo: SHA fijados, YAML, pruebas de Go en Windows y Mac, no detiene el paquete), `MatrizDeRutasTest` (ruta libre con sesión). En Go: `uid`, `rebote`, `config`, `registro`, tamaño de `INPUT` (Windows), plist (Mac), sin red, registro sin UID.
+Pruebas: `LectorNfcDescargaTest` (con y sin programa, un solo sistema, tipos y huella, sin sesión, límite, JSON alterado, dentro de la app), `DesplegarScriptTest` (instalación, reemplazo, conservar, huella distinta, JSON con rutas o comandos), `FlujosAppAndroidTest` (flujo nuevo: SHA fijados, YAML, pruebas de Go en Windows y Mac, no detiene el paquete), `MatrizDeRutasTest` (ruta libre con sesión). En Go: `uid`, `rebote`, `config`, `registro`, tamaño de `INPUT` (Windows), plist (Mac), sin red, registro sin UID, «Iniciar con el sistema» apagado de fábrica. `FlujosAppAndroidTest` además exige compilar sin despojar y los cinco recursos de versión.
 
 **Criterios UX:** (2) versión, tamaño y huella los escribe la CI; (4) «Descargar para Windows/Mac» son **enlaces** de descarga, no botones de enviar (como «Descargar app»); (5) no hay formulario; (7) la huella va plegada; 1, 3, 6 y 8 no aplican. Sin tablas, migraciones ni permisos nuevos; Accidentes no se toca.
 
@@ -150,13 +151,44 @@ Pruebas: `LectorNfcDescargaTest` (con y sin programa, un solo sistema, tipos y h
 5. Plataforma: **Prestar llave** con una llave que tenga esa etiqueta asignada → se elige sola.
 6. Registro: «Tarjeta …8000 escrita (7 bytes, hex) desde ACS …».
 
-## Firma de código (futuro)
+## Antivirus y firma de código
 
-Hoy **no hay certificado**: Windows SmartScreen avisa «Windows protegió su PC» y Gatekeeper pide abrir con clic derecho (en macOS 15, «Abrir de todos modos» en Privacidad y seguridad). Para quitar los avisos:
+Hoy **no hay certificado**: Windows SmartScreen avisa «Windows protegió su PC», Gatekeeper pide abrir con clic derecho (en macOS 15, «Abrir de todos modos» en Privacidad y seguridad) y algunos antivirus corporativos (EDR) **ponen en cuarentena** el `.exe` (pasó en dic 2026 con el antivirus administrado por otro equipo). No es un falso positivo por firma de virus: es heurística sobre un ejecutable **nuevo, sin firma y sin reputación** que además simula teclado (`SendInput`).
 
-- **Windows:** certificado de firma de código (OV, o mejor EV/Azure Trusted Signing para reputación inmediata en SmartScreen). En el job de Windows, después de compilar: `signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f cert.pfx /p $env:PASS smart-centinel-lector-nfc-windows.exe` con el `.pfx` y su contraseña como **secretos** (mismo patrón que la llave de Android: variables de entorno, archivo en `$RUNNER_TEMP`, borrado con `if: always()`), o la acción de Azure Trusted Signing.
-- **Mac:** cuenta Apple Developer (99 USD/año), certificado **Developer ID Application** como secreto (p12 en base64), `codesign --force --options runtime --timestamp --sign "Developer ID Application: …" "<app>"` (en lugar de `-s -`), luego `xcrun notarytool submit … --wait` con una clave de App Store Connect y `xcrun stapler staple`. Con firma estable, el permiso de Accesibilidad se conserva entre versiones.
-- El hash del archivo cambiará (lo calcula el job de datos después de firmar: firmar **antes** de `juntar`).
+### Lo que ya se hizo para levantar menos sospechas (sin costo)
+
+| Cambio | Por qué |
+|---|---|
+| «Iniciar con el sistema» **apagado de fábrica** | Escribir solo en `HKCU\…\Run` al primer arranque es conducta típica de persistencia de malware. Ahora solo pasa si la persona lo marca. |
+| Compilar **sin** `-s -w` | Los binarios Go despojados (sin tabla de símbolos ni DWARF) se parecen a malware empaquetado; con símbolos, el análisis estático ve nombres de funciones y paquetes normales. El `.exe` crece (≈ 5.8 MB en lugar de ≈ 4 MB). Se conservan `-trimpath` (sin rutas de la máquina que compila) y `-H=windowsgui`. |
+| Recursos de versión **completos** (`empaque/windows/winres.json`) | `CompanyName`, `ProductName`, `FileDescription`, `OriginalFilename`, `LegalCopyright`, `InternalName`, `Comments`, versión de archivo y de producto: un `.exe` sin editor ni descripción suma puntos de sospecha. La CI falla si falta alguno. |
+| Sin empaquetadores (UPX u otros), sin red, sin servicios ni privilegios | Ya era así; se mantiene. |
+
+Mientras no haya firma, la vía es la **excepción por huella SHA-256** (Mi cuenta → Huella de los archivos): el manual lo explica en «Si el antivirus lo bloquea». Con cada versión cambia la huella y hay que pedir otra excepción; con firma, el equipo de seguridad autoriza **una vez** el certificado (editor) y sirve para todas las versiones.
+
+### Plan de firma: SignPath Foundation (gratis para código abierto)
+
+El dueño no tiene presupuesto para un certificado comercial (OV/EV: cientos de USD al año; Azure Trusted Signing: cobro mensual y validación de la organización). Aprobó (dic 2026) publicar **el puente** como proyecto de código abierto aparte y pedir firma gratuita a **SignPath Foundation** (signpath.org), que firma con **su** certificado (editor «SignPath Foundation») proyectos que cumplan:
+
+- Licencia aprobada por la OSI, **sin** licencia doble ni versión comercial → **MIT**.
+- Código en un repositorio **público**; el binario que se firma se compila **automáticamente** en GitHub Actions desde ese repositorio (SignPath comprueba el origen de la compilación).
+- MFA en las cuentas de quien publica y aprueba.
+- **Política de firma** publicada (`CODE_SIGNING_POLICY.md`) con roles (autor, revisor, aprobador) y el texto «Free code signing provided by SignPath.io, certificate by SignPath Foundation».
+- Al menos una versión publicada antes de solicitar.
+
+Por eso el repositorio público lleva **solo el puente**, genérico (lee el UID PC/SC y lo escribe como teclado): sin nada de la plataforma ni de la empresa, nombre neutro «Lector NFC a teclado». El contenido completo lo preparó la sesión de dic 2026 (README es/en, LICENSE MIT, política de firma, flujo `release.yml` con el paso de SignPath condicionado a `vars.SIGNPATH_ORGANIZATION_ID` y `SOLICITUD_SIGNPATH.md` con los pasos para el dueño).
+
+Cuando el proyecto público esté aprobado y firmando:
+
+1. Esta plataforma deja de compilar su propio `.exe`: `puente-nfc.yml` descarga el `.exe` **firmado** del release público (versión fijada y su SHA-256 verificado contra un valor en el repositorio, como las acciones fijadas por SHA) y lo deja en `lector-nfc/` igual que hoy; `lector-nfc.json` se calcula con el archivo firmado.
+2. El nombre del producto que ve la persona pasa a ser el del proyecto público; el manual se actualiza (los pasos no cambian).
+3. Se pide al equipo de seguridad una excepción por **certificado/editor** («SignPath Foundation») en lugar de por huella.
+
+**Alternativa si SignPath no lo acepta o tarda:** **Certum Open Source Code Signing** (Asseco/Certum, Polonia), certificado a nombre de una **persona** (el mantenedor) para proyectos de código abierto, de bajo costo (decenas de euros al año; confirmar el precio vigente en certum.eu antes de pedir presupuesto) con firma en la nube (SimplySign) o tarjeta; exige verificación de identidad y el mismo repositorio público. Tiene costo (pequeño) y la reputación en SmartScreen se gana con el tiempo, por eso va en segundo lugar.
+
+**Mac:** SignPath no ofrece certificados de Apple. Sin la cuenta Apple Developer (99 USD/año) la app sigue con firma ad hoc y el aviso de Gatekeeper; con la cuenta: `codesign --options runtime --timestamp --sign "Developer ID Application: …"`, `xcrun notarytool submit … --wait` y `xcrun stapler staple` (firma estable = el permiso de Accesibilidad se conserva entre versiones).
+
+El hash del archivo cambia al firmar: firmar **antes** de calcular `lector-nfc.json` (job `juntar`).
 
 ## Cómo revertir
 

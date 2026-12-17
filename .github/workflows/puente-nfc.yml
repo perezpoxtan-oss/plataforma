@@ -8,8 +8,10 @@ name: Lector NFC para computadora
 #  - ci.yml en cada PR: artefactos de prueba (no se publican).
 #
 # Sin firma de codigo (no hay certificado): Windows muestra «Windows protegio su
-# PC» y Mac pide abrirla con clic derecho. Ver docs/tecnico/puente-nfc.md,
-# «Firma de codigo (futuro)».
+# PC» y Mac pide abrirla con clic derecho. Para levantar menos sospechas en los
+# antivirus: tabla de simbolos conservada y recursos de version completos.
+# Plan de firma gratuita (SignPath Foundation): docs/tecnico/puente-nfc.md,
+# «Firma de codigo».
 
 on:
   workflow_call:
@@ -96,10 +98,11 @@ jobs:
 
       - name: Icono y version en el ejecutable
         run: |
+          # Recursos completos (CompanyName, ProductName, FileDescription, OriginalFilename,
+          # LegalCopyright, InternalName, Comments) desde empaque/windows/winres.json: un .exe
+          # sin datos de version levanta mas sospechas en los antivirus.
           go install github.com/tc-hib/go-winres@v0.3.3
-          go-winres simply --arch amd64 --out rsrc --manifest gui --icon empaque/app.png \
-            --product-name "Lector NFC Smart Centinel" --file-description "Lector NFC Smart Centinel" \
-            --original-filename smart-centinel-lector-nfc-windows.exe --copyright "Smart Centinel" \
+          go-winres make --in empaque/windows/winres.json --arch amd64 --out rsrc \
             --file-version "${NUMERO}.0" --product-version "${NOMBRE}"
           ls -l rsrc_windows_amd64.syso
 
@@ -111,7 +114,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/lector-nfc"
           SALIDA="$RUNNER_TEMP/lector-nfc/smart-centinel-lector-nfc-windows.exe"
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=${NOMBRE}" -o "$SALIDA" .
+          # Sin las banderas de despojo (s, w): se conserva la tabla de simbolos y la informacion
+          # de depuracion (un binario Go despojado se parece mas a malware empaquetado).
+          go build -trimpath -ldflags "-H=windowsgui -X main.version=${NOMBRE}" -o "$SALIDA" .
+          for C in CompanyName ProductName FileDescription OriginalFilename LegalCopyright; do
+            perl -e 'open F, "<:raw", $ARGV[0] or die; local $/; my $d = <F>; my $p = join "", map { "$_\0" } split //, $ARGV[1]; exit(index($d, $p) >= 0 ? 0 : 1)' "$SALIDA" "$C" \
+              || { echo "::error::Falta $C en los recursos de version del ejecutable"; exit 1; }
+          done
           grep -aqF "${NOMBRE}" "$SALIDA" || { echo "::error::La version no quedo en el ejecutable"; exit 1; }
           ls -l "$SALIDA"
           sha256sum "$SALIDA"
@@ -173,9 +182,10 @@ jobs:
           CGO_LDFLAGS: -mmacosx-version-min=11.0
         run: |
           mkdir -p "$RUNNER_TEMP/compilado"
+          # Sin las banderas de despojo (s, w): se conserva la tabla de simbolos (ver el job de Windows)
           for A in arm64 amd64; do
             CLANG_ARCH=$([ "$A" = amd64 ] && echo x86_64 || echo arm64)
-            GOARCH=$A CC="clang -arch $CLANG_ARCH" go build -trimpath -ldflags "-s -w -X main.version=${NOMBRE}" -o "$RUNNER_TEMP/compilado/lector-nfc-$A" .
+            GOARCH=$A CC="clang -arch $CLANG_ARCH" go build -trimpath -ldflags "-X main.version=${NOMBRE}" -o "$RUNNER_TEMP/compilado/lector-nfc-$A" .
           done
           lipo -create -output "$RUNNER_TEMP/compilado/lector-nfc" "$RUNNER_TEMP/compilado/lector-nfc-arm64" "$RUNNER_TEMP/compilado/lector-nfc-amd64"
           lipo -info "$RUNNER_TEMP/compilado/lector-nfc"

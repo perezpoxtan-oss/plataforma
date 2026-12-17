@@ -131,6 +131,17 @@ class FlujosAppAndroidTest extends TestCase
         $this->assertSame(2, substr_count($flujo, 'go vet ./...'));
         $this->assertSame(2, substr_count($flujo, 'go mod verify'), 'Los módulos se verifican contra go.sum');
         $this->assertStringContainsString('-H=windowsgui', $flujo);
+        // Menos sospechas de los antivirus: tabla de símbolos conservada y recursos de versión completos
+        $this->assertStringNotContainsString('-s -w', $flujo, 'Sin despojar el binario (se conserva la tabla de símbolos)');
+        $this->assertSame(2, substr_count($flujo, 'go build -trimpath -ldflags'), 'Windows y Mac compilan con -trimpath');
+        $this->assertStringContainsString('go-winres make --in empaque/windows/winres.json', $flujo);
+        $recursos = json_decode((string) file_get_contents(dirname(__DIR__, 3).'/puente-nfc/empaque/windows/winres.json'), true, flags: JSON_THROW_ON_ERROR);
+        $info = $recursos['RT_VERSION']['#1']['0000']['info']['0409'];
+        foreach (['CompanyName', 'ProductName', 'FileDescription', 'OriginalFilename', 'LegalCopyright'] as $campo) {
+            $this->assertNotSame('', $info[$campo] ?? '', "El .exe lleva {$campo}");
+            $this->assertStringContainsString($campo, $flujo, "La CI comprueba {$campo} en el .exe");
+        }
+        $this->assertSame('Lector NFC', $info['ProductName']);
         $this->assertStringContainsString('lipo -create', $flujo);
         $this->assertStringContainsString('^v[0-9]+\.[0-9]+\.[0-9]+$', $flujo);
         $this->assertStringContainsString('NOMBRE="qa-${SHA:0:7}"', $flujo);
