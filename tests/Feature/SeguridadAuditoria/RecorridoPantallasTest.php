@@ -404,6 +404,8 @@ class RecorridoPantallasTest extends TestCase
             // Configuración en mosaico: cada tema (los que el rol no ve regresan al mosaico)
             'configuracion.tema' => array_map(fn ($t) => ['tema' => $t], array_keys(TemasConfiguracion::TEMAS)),
             // Manual (lección 37): páginas generales y de módulo, una imagen real y rutas que intentan salir de docs/usuario/img
+            // Lector NFC para computadora (puente-nfc.md): sin programa instalado responde 404 (no es error)
+            'mi-cuenta.lector-nfc.descargar' => [['sistema' => 'windows'], ['sistema' => 'mac']],
             'manual.ver' => [['pagina' => 'primeros-pasos'], ['pagina' => 'accesos'], ['pagina' => 'usuarios'], ['pagina' => 'guia'], ['pagina' => 'no-existe']],
             'manual.imagen' => [['carpeta' => 'primeros-pasos', 'archivo' => 'acceso.png'], ['carpeta' => 'primeros-pasos', 'archivo' => '..env'],
                 ['carpeta' => 'img', 'archivo' => 'nada.svg']],
