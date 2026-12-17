@@ -126,7 +126,7 @@ class FlujosAppAndroidTest extends TestCase
     {
         $flujo = $this->flujo('puente-nfc.yml');
         $this->assertStringContainsString('runs-on: windows-latest', $flujo);
-        $this->assertStringContainsString('runs-on: macos-latest', $flujo);
+        $this->assertStringContainsString('runs-on: macos-15-intel', $flujo);
         $this->assertSame(2, substr_count($flujo, 'go test -count=1 ./...'), 'Las pruebas de Go corren en Windows y en Mac');
         $this->assertSame(2, substr_count($flujo, 'go vet ./...'));
         $this->assertSame(2, substr_count($flujo, 'go mod verify'), 'Los módulos se verifican contra go.sum');

@@ -126,7 +126,10 @@ jobs:
   mac:
     name: Lector NFC · Mac
     needs: version
-    runs-on: macos-latest
+    # Intel (x86_64) en lugar de macos-latest (arm64): en dic 2026 GitHub cancelaba los
+    # jobs de macOS arm64 por falta de capacidad. El build es universal igual (clang
+    # compila las dos arquitecturas y lipo las une); las pruebas corren en x86_64.
+    runs-on: macos-15-intel
     timeout-minutes: 25
     env:
       SHA: ${{ github.sha }}
